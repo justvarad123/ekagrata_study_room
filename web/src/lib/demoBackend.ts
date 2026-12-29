@@ -26,7 +26,7 @@ export async function demoBackend(): Promise<Backend> {
   // Invented people, seats and visits
   const docs = new Map(seedDocs(newId)), at = now(), t = (h: string) => Date.parse(`${istDate(at)}T${h}:00+05:30`);
   docs.set('settings/current', { id: 'current', ...DEFAULT_SETTINGS, flexiblePassCap: 60 });
-  const person = (id: string, p: Partial<Student>) => docs.set(`students/${id}`, { id, name: id, phone: '+919800000000', category: 'flexible', status: 'active', seatId: null, planEndsAt: extendPlan(at - 12 * 86_400_000, null), dayPassDate: null, earnedPoints: 0, boughtPoints: 0, heldPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: at, ...p } satisfies Student as never);
+  const person = (id: string, p: Partial<Student>) => docs.set(`students/${id}`, { id, name: id, phone: '+919800000000', category: 'flexible', status: 'active', seatId: null, planEndsAt: extendPlan(at - 12 * 86_400_000, null), dayPassDate: null, earnedPoints: 0, boughtPoints: 0, heldPoints: 0, owedPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: at, ...p } satisfies Student as never);
   for (const p of PEOPLE) if (p.s) person(p.id, p.s);
   person('esha', { name: 'Esha Naik', status: 'pending', planEndsAt: null }); person('farhan', { name: 'Farhan Shaikh', category: 'reserved', status: 'pending', planEndsAt: null });
   const changed: string[] = [];
@@ -45,8 +45,8 @@ export async function demoBackend(): Promise<Backend> {
   }
   store.load([...docs] as never);
   for (const id of changed) await transact(system, async (x) => publish(x, (await x.u.get<Seat>('seats', id))!, await x.u.query<Release>({ collection: 'releases', where: [['seatId', '==', id]] })));
-  await callApi(system, 'adjustPoints', { studentId: 'asha', balance: 'earned', delta: 1040, reason: 'Points from last month' });
-  await callApi(system, 'recordCash', { studentId: 'r007', purpose: 'reservedPlan', reason: 'Receipt 118' });
+  await callApi(system, 'adjustPoints', { studentId: 'asha', balance: 'earned', delta: 1040, reason: 'Points from last month', requestId: 'seed1' });
+  await callApi(system, 'recordCash', { studentId: 'r007', purpose: 'reservedPlan', reason: 'Receipt 118', requestId: 'seed2' });
 
   // The demo bar
   const bar = document.createElement('div'); bar.className = 'demo'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Demo controls');

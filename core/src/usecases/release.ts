@@ -17,6 +17,7 @@ export function releaseSeat(ctx: Ctx, i: { seatId: string; startsAt: number | 'n
     const valid = isSlot(i.endsAt) && (i.startsAt === 'now' || (isSlot(startsAt) && startsAt > x.now))
       && startsAt >= opensAt && i.endsAt <= closesAt && i.endsAt > startsAt && startsAt <= x.now + 7 * DAY;
     if (!valid) throw new AppError('BAD_TIME');
+    if (owner.planEndsAt! < i.endsAt) throw new AppError('PLAN_ENDS_FIRST');
     await settleIfOver(x, seat.sessionId);
     const releases = await releasesOf(x, seat.id);
     if (releases.some((r) => r.startsAt < i.endsAt && r.endsAt > startsAt)) throw new AppError('OVERLAP');

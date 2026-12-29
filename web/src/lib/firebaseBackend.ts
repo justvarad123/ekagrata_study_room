@@ -24,7 +24,7 @@ const loadScript = (src: string) => new Promise<void>((ok, no) => {
 
 export function firebaseBackend(): Backend {
   if (!env.apiKey) throw new Error('Firebase settings are missing. Copy web/.env.example to web/.env.local and fill it in.');
-  const app = initializeApp(env), auth = getAuth(app), db = getFirestore(app), api = httpsCallable(getFunctions(app, 'asia-south1'), 'api');
+  const app = initializeApp(env), auth = getAuth(app), db = getFirestore(app, process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID || '(default)'), api = httpsCallable(getFunctions(app, 'asia-south1'), 'api');
   const self: Backend = {
     now: () => Date.now(),
     watchMe: (cb) => onIdTokenChanged(auth, async (u) => cb(u ? { uid: u.uid, phone: u.phoneNumber ?? '', isAdmin: (await u.getIdTokenResult()).claims.admin === true } : null)),

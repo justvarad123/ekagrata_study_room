@@ -6,6 +6,7 @@ export const ERROR_TEXT = {
   BAD_QR: 'This QR code is not valid. Scan the code on the seat again.',
   ALREADY_SEATED: 'You already have a seat. Check out of it first.',
   NO_PLAN: 'You need an active plan, a day pass or points for this.',
+  PLAN_ENDS_FIRST: 'Your plan ends before then. Renew it to lend your seat for this time.',
   NO_SEAT: 'You do not have a reserved seat yet. Ask the study room to give you one.',
   NOT_ENOUGH_POINTS: 'There are not enough points for this.',
   NOT_APPROVED: 'The study room has not approved your account yet.',

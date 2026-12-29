@@ -39,7 +39,7 @@ export class World {
   async addStudent(id: string, patch: Partial<Student> = {}) {
     await this.put(`students/${id}`, {
       id, name: id, phone: '+910000000000', category: 'flexible', status: 'active', seatId: null, planEndsAt: FAR, dayPassDate: null,
-      earnedPoints: 0, boughtPoints: 0, heldPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: 0, ...patch,
+      earnedPoints: 0, boughtPoints: 0, heldPoints: 0, owedPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: 0, ...patch,
     } satisfies Student);
     return this.ctx(id);
   }

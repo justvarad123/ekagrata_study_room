@@ -74,6 +74,21 @@ test('renewal shows the discount and waits for the server to confirm', async ({ 
   await expect(page.getByText('Paid. Your plan is active.')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(before!);
 });
+test('an unfinished payment keeps its price and can be cancelled', async ({ page }) => {
+  await be(page, 'asha'); await page.getByRole('link', { name: 'Plan and points' }).click();
+  await page.getByRole('button', { name: 'Renew for ₹1,296' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Finish paying ₹1,296' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel this payment' }).click();
+  await expect(page.getByRole('button', { name: 'Renew for ₹1,296' })).toBeVisible(); await expect(page.locator('.balance')).toContainText('1,040');
+});
+test('an owner back early is told when their seat is free', async ({ page }) => {
+  await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click(); await page.getByRole('navigation').getByRole('link', { name: 'Seats' }).click();
+  for (const id of ['118', '131', '146']) { await seat(page, id).click(); await page.getByLabel('Reason for closing it').fill('x'); await page.getByRole('button', { name: 'Close seat' }).click(); await expect(page.getByText('Closed for maintenance.', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Close', exact: true }).click(); }
+  await seat(page, '042').click(); await page.getByLabel('Lend for the owner until').selectOption({ label: '4:00 PM' }); await page.getByRole('button', { name: 'Lend', exact: true }).click(); await expect(page.getByText('Seat 042 is lent.')).toBeVisible(); await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('link', { name: 'Student view' }).click(); await be(page, 'bela'); await scan(page, '042'); await page.getByRole('button', { name: 'Take seat 042' }).click();
+  await be(page, 'asha'); await scan(page, '042'); await page.getByRole('button', { name: 'I am here' }).click();
+  await expect(page.getByText('Someone is using your seat until 4:00 PM.', { exact: false })).toBeVisible();
+});
 test('signing in to a scanned seat link comes back to the same seat', async ({ page }) => {
   await seat(page, '118').click(); const href = await page.getByRole('link', { name: 'Scan the code (demo)' }).getAttribute('href');
   await page.getByRole('link', { name: 'Scan the code (demo)' }).click(); await page.getByRole('button', { name: 'Sign out' }).click();

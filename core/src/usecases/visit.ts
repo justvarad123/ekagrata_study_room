@@ -20,9 +20,10 @@ async function permission(x: U, student: Student, seat: Seat, releases: Release[
   const { closesAt } = openingWindow(x.now, x.settings);
   const release = currentRelease(releases, x.now);
   if (student.category === 'reserved') {
-    // Back early while someone uses their seat: they may borrow an unallocated one until it is free.
+    // Back early while someone uses their seat, or it is closed for repair: they may borrow an unallocated one.
     const own = await seatOwnedBy(x, student.id);
     if (seat.ownerId) throw new AppError('SEAT_NOT_AVAILABLE');
+    if (own?.blocked) return { limit: closesAt, release: null };
     if (!own || own.occupiedUntil <= x.now) throw new AppError('WRONG_CATEGORY');
     return { limit: Math.min(own.occupiedUntil, closesAt), release: null };
   }

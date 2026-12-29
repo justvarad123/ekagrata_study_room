@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatDate, type Category, type Purpose, type Student, type StudentStatus } from '@ekagrata/core';
 import { useAction, useApp } from '@/lib/hooks';
 import { Button, Choices, Empty, Field, points, Problem, rupees, Sheet } from '@/ui/kit';
@@ -21,18 +21,20 @@ function StudentSheet({ s, onClose }: { s: Student; onClose: () => void }) {
   const [job, setJob] = useState<'cash' | 'points' | 'account'>('cash'), [reason, setReason] = useState(''), [delta, setDelta] = useState(''), [top, setTop] = useState(String(settings?.minTopUpRupees ?? 100));
   const purposes: { value: Purpose; text: string }[] = s.category === 'reserved' ? [{ value: 'reservedPlan', text: 'Reserved month' }] : [{ value: 'flexiblePlan', text: 'Flexible month' }, { value: 'topUp', text: 'Points' }];
   const [purpose, setPurpose] = useState<Purpose>(purposes[0]!.value), [category, setCategory] = useState<Category>(s.category);
-  const act = (fn: () => Promise<string>) => run(async () => { toast(await fn()); setReason(''); setDelta(''); });
+  // The same entry keeps its ID until it succeeds, so trying again after a lost connection cannot count it twice.
+  const entry = useRef(''), fresh = (key: string) => { if (!entry.current.startsWith(`${key}~`)) entry.current = `${key}~${crypto.randomUUID()}`; return entry.current.split('~')[1]!; };
+  const act = (fn: () => Promise<string>) => run(async () => { toast(await fn()); entry.current = ''; setReason(''); setDelta(''); });
   const status = (to: StudentStatus) => act(async () => { await backend.call('setStudentStatus', { studentId: s.id, status: to, category, reason }); return `${s.name} is updated.`; });
   return <Sheet title={s.name} onClose={onClose}>
-    <p>{s.phone}. {STATUS[s.status]}. {points(s.category === 'reserved' ? s.earnedPoints : s.boughtPoints)}{s.heldPoints ? `, ${s.heldPoints} held` : ''}.</p>
+    <p>{s.phone}. {STATUS[s.status]}. {points(s.category === 'reserved' ? s.earnedPoints : s.boughtPoints)}{s.heldPoints ? `, ${s.heldPoints} held` : ''}.{s.owedPoints ? ` Owes ${points(s.owedPoints)}.` : ''}</p>
     <Choices label="What do you want to do?" value={job} onChange={setJob} options={[{ value: 'cash', text: 'Record cash' }, { value: 'points', text: 'Change points' }, { value: 'account', text: 'Change account' }]} />
     {job === 'cash' && <><Choices label="Paid for" value={purpose} onChange={setPurpose} options={purposes} />{purpose === 'topUp' && <Field label="Rupees received">{(id) => <input id={id} inputMode="numeric" value={top} onChange={(e) => setTop(e.target.value.replace(/\D/g, ''))} />}</Field>}{purpose === 'reservedPlan' && <p className="lead">Any points this student can use are taken off. The amount to collect shows after you save.</p>}</>}
     {job === 'points' && <Field label="Points to add" hint="Use a minus sign to take points away.">{(id) => <input id={id} value={delta} onChange={(e) => setDelta(e.target.value.replace(/[^\d-]/g, ''))} />}</Field>}
     {job === 'account' && <Choices label="Type" value={category} onChange={setCategory} options={[{ value: 'reserved', text: 'Reserved' }, { value: 'flexible', text: 'Flexible' }]} />}
     <Field label={job === 'cash' ? 'Receipt number or note' : 'Reason'} hint="Kept in the record.">{(id) => <input id={id} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
     <Problem text={error} />
-    {job === 'cash' && <Button busy={busy} disabled={!reason.trim()} onClick={() => act(async () => { const r = await backend.call('recordCash', { studentId: s.id, purpose, reason, ...(purpose === 'topUp' ? { topUpRupees: Number(top) } : {}) }); return `Recorded. Collect ${rupees(r.amountRupees)}.`; })}>Record payment</Button>}
-    {job === 'points' && <Button busy={busy} disabled={!reason.trim() || !Number(delta)} onClick={() => act(async () => { await backend.call('adjustPoints', { studentId: s.id, balance: s.category === 'reserved' ? 'earned' : 'bought', delta: Number(delta), reason }); return 'Points changed.'; })}>Change points</Button>}
+    {job === 'cash' && <Button busy={busy} disabled={!reason.trim()} onClick={() => act(async () => { const r = await backend.call('recordCash', { studentId: s.id, purpose, reason, requestId: fresh(`cash ${purpose} ${top} ${reason}`), ...(purpose === 'topUp' ? { topUpRupees: Number(top) } : {}) }); return `Recorded. Collect ${rupees(r.amountRupees)}.`; })}>Record payment</Button>}
+    {job === 'points' && <Button busy={busy} disabled={!reason.trim() || !Number(delta)} onClick={() => act(async () => { await backend.call('adjustPoints', { studentId: s.id, balance: s.category === 'reserved' ? 'earned' : 'bought', delta: Number(delta), reason, requestId: fresh(`points ${delta} ${reason}`) }); return 'Points changed.'; })}>Change points</Button>}
     {job === 'account' && <div className="btn-row"><Button busy={busy} disabled={!reason.trim()} onClick={() => status('active')}>{s.status === 'active' ? 'Save type' : 'Make active'}</Button>{s.status !== 'suspended' && <Button kind="danger" busy={busy} disabled={!reason.trim()} onClick={() => status('suspended')}>Suspend</Button>}</div>}
   </Sheet>;
 }

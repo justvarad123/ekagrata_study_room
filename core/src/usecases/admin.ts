@@ -3,7 +3,7 @@ import { AppError } from '../errors';
 import { earn, moveBalance, spendEarned } from '../ledger';
 import { settingsErrors } from '../points';
 import { getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
-import type { Category, Session, Settings, Student, StudentStatus } from '../types';
+import type { AuditEntry, Category, Session, Settings, Student, StudentStatus } from '../types';
 
 export function saveProfile(ctx: Ctx, i: { name: string; category: Category }): Promise<void> {
   return transact(ctx, async (x) => {
@@ -11,7 +11,7 @@ export function saveProfile(ctx: Ctx, i: { name: string; category: Category }): 
     if (old) { old.name = i.name.trim(); return; }
     x.u.add<Student>('students', {
       id: ctx.actorId, name: i.name.trim(), phone: ctx.phone, category: i.category, status: 'pending', seatId: null, planEndsAt: null, dayPassDate: null,
-      earnedPoints: 0, boughtPoints: 0, heldPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: x.now,
+      earnedPoints: 0, boughtPoints: 0, heldPoints: 0, owedPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: x.now,
     });
   });
 }
@@ -67,6 +67,12 @@ export async function setStudentStatus(ctx: Ctx, i: { studentId: string; status:
       const visit = await x.u.get<Session>('sessions', s.activeSessionId);
       if (visit) await settle(x, visit, x.now, 'closed');
     }
+    const seat = i.status !== 'active' ? await seatOwnedBy(x, s.id) : null;
+    if (seat) {
+      const releases = await releasesOf(x, seat.id), visit = seat.sessionId ? await x.u.get<Session>('sessions', seat.sessionId) : null;
+      for (const r of releases) if (r.id !== visit?.releaseId) { r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt); }
+      publish(x, seat, releases);
+    }
     s.status = i.status; s.category = category;
   });
 }
@@ -79,13 +85,22 @@ export async function updateSettings(ctx: Ctx, next: Settings): Promise<void> {
     Object.assign(x.settings, next);
   });
 }
-export async function adjustPoints(ctx: Ctx, i: { studentId: string; balance: 'earned' | 'bought'; delta: number; reason: string }): Promise<void> {
+export async function adjustPoints(ctx: Ctx, i: { studentId: string; balance: 'earned' | 'bought'; delta: number; reason: string; requestId?: string }): Promise<void> {
   requireAdmin(ctx);
   return transact(ctx, async (x) => {
+    if (i.requestId && (await x.u.get<AuditEntry>('auditLog', i.requestId))) return;
     const s = await getStudent(x, i.studentId);
     if (i.balance === 'bought') moveBalance(x, s, 'bought', i.delta, 'adjust', s.id);
     else if (i.delta > 0) earn(x, s, i.delta, x.now, 'adjust', s.id);
     else if (i.delta < 0) await spendEarned(x, s, -i.delta, 'adjust', s.id);
-    audit(x, 'adjustPoints', s.id, i.reason, null, { balance: i.balance, delta: i.delta });
+    audit(x, 'adjustPoints', s.id, i.reason, null, { balance: i.balance, delta: i.delta }, { id: i.requestId });
+  });
+}
+/** Marks something the server asked an admin to look at as dealt with. */
+export async function clearFlag(ctx: Ctx, i: { auditId: string }): Promise<void> {
+  requireAdmin(ctx);
+  return transact(ctx, async (x) => {
+    const a = await x.u.get<AuditEntry>('auditLog', i.auditId);
+    if (a) a.flag = false;
   });
 }

@@ -27,6 +27,10 @@ export class UnitOfWork {
       return this.docs.get(path)!.doc as T;
     });
   }
+  /** Documents already loaded or added in this transaction, which a query may not see yet. */
+  cached<T extends WithId>(collection: string): T[] {
+    return [...this.docs].flatMap(([p, { doc }]) => (doc && p.startsWith(`${collection}/`) ? [doc as T] : []));
+  }
   add<T extends WithId>(collection: string, doc: T): T {
     this.docs.set(`${collection}/${doc.id}`, { doc, before: '' });
     return doc;

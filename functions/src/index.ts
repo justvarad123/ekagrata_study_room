@@ -15,7 +15,7 @@ import { handleWebhook } from './webhook';
 const REGION = 'asia-south1';
 setGlobalOptions({ region: REGION, maxInstances: 10 });
 const app = initializeApp();
-const store = new FirestoreStore(getFirestore(app));
+const store = new FirestoreStore(getFirestore(app, process.env.FIRESTORE_DATABASE_ID || '(default)'));
 const RAZORPAY_KEY_ID = defineString('RAZORPAY_KEY_ID');
 const RAZORPAY_KEY_SECRET = defineSecret('RAZORPAY_KEY_SECRET');
 const RAZORPAY_WEBHOOK_SECRET = defineSecret('RAZORPAY_WEBHOOK_SECRET');

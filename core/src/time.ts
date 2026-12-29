@@ -20,7 +20,8 @@ export function extendPlan(now: number, planEndsAt: number | null): number {
   d.setUTCMonth(d.getUTCMonth() + 1);
   const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   d.setUTCDate(Math.min(day, last));
-  return d.getTime() - OFFSET;
+  // Through the last millisecond of that day, so "until 5 Feb" means all of 5 Feb.
+  return dayStart(d.getTime() - OFFSET) + DAY - 1;
 }
 export function formatTime(ms: number): string {
   const d = new Date(ms + OFFSET), h = d.getUTCHours();

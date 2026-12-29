@@ -85,8 +85,8 @@ describe('flexible plans', () => {
   });
   it('can be paid in cash through an admin', async () => {
     await give('asha', 100);
-    await expect(recordCash(w.ctx('asha'), { studentId: 'asha', purpose: 'reservedPlan', reason: 'x' })).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
-    expect(await recordCash(w.admin, { studentId: 'asha', purpose: 'reservedPlan', reason: 'receipt 12' })).toMatchObject({ amountRupees: 1390 });
+    await expect(recordCash(w.ctx('asha'), { studentId: 'asha', purpose: 'reservedPlan', reason: 'x', requestId: 'a' })).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+    expect(await recordCash(w.admin, { studentId: 'asha', purpose: 'reservedPlan', reason: 'receipt 12', requestId: 'b' })).toMatchObject({ amountRupees: 1390 });
     expect(istDate((await w.student('asha')).planEndsAt!)).toBe('2027-02-05');
   });
 });

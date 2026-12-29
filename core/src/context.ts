@@ -39,6 +39,6 @@ export async function activeStudent(x: U): Promise<Student> {
   if (s.status === 'pending') throw new AppError('NOT_APPROVED');
   return s;
 }
-export function audit(x: U, action: string, targetId: string, reason: string, before: unknown, after: unknown) {
-  x.u.add<AuditEntry>('auditLog', { id: x.ctx.newId(), action, targetId, reason, by: x.ctx.actorId, at: x.now, before, after });
+export function audit(x: U, action: string, targetId: string, reason: string, before: unknown, after: unknown, o: { flag?: boolean; id?: string } = {}) {
+  x.u.add<AuditEntry>('auditLog', { id: o.id ?? x.ctx.newId(), action, targetId, reason, by: x.ctx.actorId, at: x.now, before, after, flag: o.flag ?? false });
 }

@@ -22,7 +22,9 @@ export function Claim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, seatId, qrToken, minutes, hourly, status, bought, here, mine]);
   const claim = () => go.run(async () => {
-    const r = await backend.call('claimSeat', { seatId, qrToken, ...(hourly ? { minutes } : {}) });
+    const r = await backend.call('claimSeat', { seatId, qrToken, ...(hourly ? { minutes } : {}) }).catch((e: CallError) => {
+      throw mine && typeof e.data?.endsAt === 'number' ? new Error(`Someone is using your seat until ${formatTime(e.data.endsAt)}. Until then you can use any regular free seat: scan the code on its desk.`) : e;
+    });
     toast(r.kind === 'attendance' ? 'Welcome back. Your seat is yours.' : `Seat ${seatId} is yours until ${formatTime(r.endsAt)}.`);
     router.push('/');
   });

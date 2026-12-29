@@ -5,7 +5,7 @@ import { useAction, useApp, useQuery } from '@/lib/hooks';
 import { usePay } from '@/lib/pay';
 import { Button, Choices, duration, Empty, points, Problem, Row, rupees } from '@/ui/kit';
 
-const REASON: Record<LedgerReason, string> = { earn: 'Someone used your seat', topUp: 'Points bought', hold: 'Seat taken', charge: 'Time used', refund: 'Unused time returned', dayPass: 'Day pass', discount: 'Used on your fee', discountReturned: 'Returned, fee not paid', expire: 'Expired', adjust: 'Changed by the study room' };
+const REASON: Record<LedgerReason, string> = { earn: 'Someone used your seat', topUp: 'Points bought', hold: 'Seat taken', charge: 'Time used', refund: 'Unused time returned', dayPass: 'Day pass', discount: 'Used on your fee', discountReturned: 'Returned, fee not paid', expire: 'Expired', adjust: 'Changed by the study room', repay: 'Repaid points used twice' };
 
 export function Plan() {
   const { student, toast, now } = useApp();
@@ -27,17 +27,23 @@ type Pay = ReturnType<typeof usePay>;
 function Reserved({ pay, active }: { pay: Pay; active: boolean }) {
   const { student, settings, now, me } = useApp();
   const lots = useQuery<EarnedLot>({ collection: 'earnedLots', where: [['studentId', '==', me!.uid], ['open', '==', true]] });
+  const unpaid = useQuery<Payment>({ collection: 'payments', where: [['studentId', '==', me!.uid], ['status', '==', 'created']] })?.find((p) => p.purpose === 'reservedPlan' && p.createdAt > now - 30 * 60_000);
+  const cancel = useAction(), { backend } = useApp();
   if (!settings || !lots) return null;
   const usable = lots.filter((l) => l.expiresAt > now).sort((a, b) => a.expiresAt - b.expiresAt), balance = usable.reduce((n, l) => n + l.remaining, 0);
-  const d = renewalDiscount(balance, settings.reservedFee, settings.discountCapPercent), next = usable[0];
+  const fresh = renewalDiscount(balance, settings.reservedFee, settings.discountCapPercent), next = usable[0];
+  // While a payment is open, the points are already set aside for it, so show that payment's figures.
+  const d = unpaid ? { points: unpaid.discountPoints, rupees: unpaid.discountPoints / 10 } : fresh, owed = Math.ceil((unpaid?.owedPoints ?? student!.owedPoints) / 10);
+  const total = unpaid?.amountRupees ?? settings.reservedFee - d.rupees + owed;
   return <>
     <section className="stack"><h2>Points from lending</h2><p className="balance">{balance.toLocaleString('en-IN')} <small>points, worth {rupees(Math.floor(balance / 10))}</small></p>
       <p className="lead">You earn {settings.earnPointsPerHour} points for each hour someone uses your seat.{next ? ` ${points(next.remaining)} expire on ${formatDate(next.expiresAt)}.` : ''}</p></section>
     <section className="offer"><h2>Next month</h2>
-      <dl><Row label="Reserved seat">{rupees(settings.reservedFee)}</Row><Row label={`Points used (${d.points.toLocaleString('en-IN')})`}>− {rupees(d.rupees)}</Row><div className="row total"><dt>You pay</dt><dd>{rupees(settings.reservedFee - d.rupees)}</dd></div></dl>
+      <dl><Row label="Reserved seat">{rupees(settings.reservedFee)}</Row><Row label={`Points used (${d.points.toLocaleString('en-IN')})`}>− {rupees(d.rupees)}</Row>{owed > 0 && <Row label="Points used twice, to repay">+ {rupees(owed)}</Row>}<div className="row total"><dt>You pay</dt><dd>{rupees(total)}</dd></div></dl>
       <small>Points can cover up to {settings.discountCapPercent}% of the fee.</small>
       {!student!.seatId && <Empty>You can pay once the study room gives you a seat.</Empty>}
-      <Button busy={pay.busy || pay.waiting} disabled={!student!.seatId || student!.status !== 'active'} onClick={() => pay.start('reservedPlan')}>{active ? 'Renew' : 'Pay'} for {rupees(settings.reservedFee - d.rupees)}</Button></section>
+      <Button busy={pay.busy || pay.waiting} disabled={!student!.seatId || student!.status !== 'active'} onClick={() => pay.start('reservedPlan')}>{unpaid ? 'Finish paying' : active ? 'Renew for' : 'Pay'} {rupees(total)}</Button>
+      {unpaid && !pay.waiting && <><p className="lead">You started this payment but did not finish.{unpaid.discountPoints ? ` ${points(unpaid.discountPoints)} are set aside for it.` : ''}</p><Problem text={cancel.error} /><Button kind="quiet" busy={cancel.busy} onClick={() => cancel.run(() => backend.call('cancelOrder', { paymentId: unpaid.id }))}>Cancel this payment</Button></>}</section>
   </>;
 }
 function Flexible({ pay, active }: { pay: Pay; active: boolean }) {
