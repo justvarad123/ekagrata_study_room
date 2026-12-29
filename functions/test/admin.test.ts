@@ -32,7 +32,10 @@ describe('seats', () => {
     await allocateSeat(w.admin, { seatId: '002', studentId: 'dev' });
     expect((await w.seat('002')).ownerId).toBe('dev');
     expect(await w.doc<PublicSeat>('publicSeats/002')).toMatchObject({ reserved: true });
-    expect(await audits()).toHaveLength(1);
+    expect((await w.student('dev')).seatId).toBe('002');
+    await allocateSeat(w.admin, { seatId: '002', studentId: null });
+    expect((await w.student('dev')).seatId).toBeNull();
+    expect(await audits()).toHaveLength(2);
   });
   it('never shows the owner or QR token publicly', async () => {
     await allocateSeat(w.admin, { seatId: '001', studentId: null });

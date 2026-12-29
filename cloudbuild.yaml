@@ -1,0 +1,5 @@
+# Builds the website and puts it on Cloud Run in Mumbai.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, web/Dockerfile, -t, 'asia-south1-docker.pkg.dev/$PROJECT_ID/web/site:$BUILD_ID', .]
+images: ['asia-south1-docker.pkg.dev/$PROJECT_ID/web/site:$BUILD_ID']

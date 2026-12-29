@@ -1,8 +1,29 @@
 # Ekagrata Study Room
 
-Seat management web app for a 150-seat study room: reserved students lend their seats while they are away, flexible students claim them by QR code, and lenders earn points.
+Seat management for a 150-seat study room. Reserved students lend their seat while they are away, flexible students take it by scanning a QR code, and lenders earn points off next month's fee.
 
-**Status:** planned, no application code yet.
+| Folder | What it holds |
+| --- | --- |
+| `core/` | All rules: seats, points, prices, payments. No Firebase code, so the same rules run on the server, in tests and in the demo |
+| `functions/` | Firebase Cloud Functions: the only code that writes to the database |
+| `web/` | Next.js website for students and admins |
 
-- [Build plan](docs/superpowers/plans/2026-12-29-study-room-seat-management.md)
-- **Stack:** Next.js on Cloud Run, Firebase (Authentication, Firestore, Cloud Functions), Razorpay
+## Try it without any accounts
+
+```bash
+npm install
+npm run dev:demo -w web      # http://localhost:3000, with invented people
+npm run build:demo -w web    # the same demo as one file, web/demo/dist/index.html
+```
+
+## Tests
+
+```bash
+npm test                     # rules, in memory
+npm run test:emulator        # the same tests and the security rules on the Firestore emulator (needs Java 25)
+npm run e2e -w web           # the screens, in a browser
+```
+
+GitHub Actions runs all of them on every push.
+
+Going live: [docs/runbook.md](docs/runbook.md). Design decisions: [build plan](docs/superpowers/plans/2026-12-29-study-room-seat-management.md).

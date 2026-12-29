@@ -1,0 +1,99 @@
+import { expect, test, type Page } from '@playwright/test';
+const be = (p: Page, id: 'bela' | 'dev' | 'asha' | 'owner') => p.getByLabel('Demo. You are').selectOption(id);
+const seat = (p: Page, id: string) => p.getByRole('button', { name: new RegExp(`^Seat ${id},`) });
+const scan = async (p: Page, id: string) => { await p.getByRole('link', { name: 'Seats', exact: true }).click(); await seat(p, id).click(); await p.getByRole('link', { name: 'Scan the code (demo)' }).click(); };
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message)); (page as any).errors = errors;
+  await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('you can take now');
+});
+test.afterEach(({ page }) => { expect((page as any).errors).toEqual([]); });
+
+test('the map shows all 150 seats and can be searched and filtered', async ({ page }) => {
+  await expect(page.locator('.seat')).toHaveCount(150);
+  await expect(page.getByRole('heading', { name: '3 seats you can take now' })).toBeVisible();
+  await page.getByLabel('Find a seat by number').fill('42');
+  await expect(page.locator('.seat:not([data-faded])')).toHaveText(['042']);
+  await page.getByLabel('Find a seat by number').fill('');
+  await page.getByRole('button', { name: /^Free/ }).click();
+  await expect(page.locator('.seat:not([data-faded])')).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+test('a flexible student takes a seat, sees the countdown and checks out', async ({ page }) => {
+  await scan(page, '118');
+  await expect(page.getByText('Covered by your monthly plan.')).toBeVisible();
+  await page.getByRole('button', { name: 'Take seat 118' }).click();
+  await expect(page.getByRole('region', { name: 'Your current seat' })).toContainText('Seat 118');
+  await expect(page.getByRole('timer')).toContainText('until 8:00 PM');
+  await expect(seat(page, '118')).toHaveAccessibleName(/In use/);
+  await page.getByRole('button', { name: 'Check out' }).click();
+  await expect(seat(page, '118')).toHaveAccessibleName(/Free/);
+});
+test('an hourly student sees the price first and gets unused time back', async ({ page }) => {
+  await be(page, 'dev'); await scan(page, '131');
+  await expect(page.getByText(/Costs 50 points/)).toBeVisible();
+  await page.getByRole('radio', { name: '2 hr', exact: true }).check();
+  await expect(page.getByText(/Costs 100 points/)).toBeVisible();
+  await page.getByRole('button', { name: 'Take seat 131' }).click();
+  await page.getByRole('button', { name: 'Skip 30 min' }).click();
+  await page.getByRole('button', { name: 'Check out' }).click();
+  await page.getByRole('link', { name: 'Plan and points' }).click();
+  await expect(page.getByText(/^(590|615) points$/)).toBeVisible();
+});
+test('a reserved student lends their seat in three taps and takes it back', async ({ page }) => {
+  await be(page, 'asha');
+  await page.getByRole('link', { name: 'My seat' }).click();
+  await page.getByRole('radio', { name: '4:00 PM', exact: true }).check();
+  await page.getByRole('button', { name: 'Lend until 4:00 PM' }).click();
+  await expect(page.getByText('Lent until 4:00 PM. Nobody has taken it yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Take it back' }).click();
+  await expect(page.getByText('Kept for you.', { exact: true })).toBeVisible();
+});
+test('a lent seat waits for regular seats, then earns points and comes back on time', async ({ page }) => {
+  await be(page, 'asha'); await page.getByRole('link', { name: 'My seat' }).click();
+  await page.getByRole('radio', { name: '4:00 PM', exact: true }).check(); await page.getByRole('button', { name: 'Lend until 4:00 PM' }).click();
+  await be(page, 'bela'); await scan(page, '042');
+  await expect(page.getByText(/Regular seats are still free/)).toBeVisible();
+  await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click(); await page.getByRole('navigation').getByRole('link', { name: 'Seats' }).click();
+  for (const id of ['118', '131', '146']) { await seat(page, id).click(); await page.getByLabel('Reason for closing it').fill('Broken lamp'); await page.getByRole('button', { name: 'Close seat' }).click(); await expect(page.getByText('Closed for maintenance.', { exact: false })).toBeVisible(); await page.getByRole('button', { name: 'Close', exact: true }).click(); }
+  await page.getByRole('link', { name: 'Student view' }).click();
+  await be(page, 'bela'); await scan(page, '042'); await page.getByRole('button', { name: 'Take seat 042' }).click();
+  await expect(page.getByRole('timer')).toContainText('until 4:00 PM');
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Skip 30 min' }).click();
+  await expect(page.getByRole('timer')).toHaveText('Your time is over. Please leave the seat.');
+  await page.getByRole('button', { name: 'I have left' }).click();
+  await be(page, 'asha'); await expect(seat(page, '042')).toHaveAccessibleName(/your seat, Reserved/);
+  await page.getByRole('link', { name: 'Plan and points' }).click();
+  await expect(page.getByText('Someone used your seat')).toBeVisible();
+});
+test('renewal shows the discount and waits for the server to confirm', async ({ page }) => {
+  await be(page, 'asha'); await page.getByRole('link', { name: 'Plan and points' }).click();
+  const offer = page.locator('.offer'); await expect(offer).toContainText('₹1,400'); await expect(offer).toContainText('− ₹104'); await expect(offer).toContainText('₹1,296');
+  const before = await page.getByRole('heading', { level: 1 }).textContent();
+  await page.getByRole('button', { name: 'Renew for ₹1,296' }).click(); await page.getByRole('button', { name: 'Pretend to pay' }).click();
+  await expect(page.getByText(/Waiting for the bank/)).toBeVisible();
+  await expect(page.getByText('Paid. Your plan is active.')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(before!);
+});
+test('signing in to a scanned seat link comes back to the same seat', async ({ page }) => {
+  await seat(page, '118').click(); const href = await page.getByRole('link', { name: 'Scan the code (demo)' }).getAttribute('href');
+  await page.getByRole('link', { name: 'Scan the code (demo)' }).click(); await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByLabel('Mobile number').fill('9812345678'); await page.getByRole('button', { name: 'Text me a code' }).click();
+  await page.getByLabel('Code from the text message').fill('123456'); await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Take this seat?' })).toBeVisible(); expect(page.url()).toContain(href!);
+});
+test('students cannot open admin screens', async ({ page }) => {
+  await page.goto('/admin'); await expect(page.getByRole('heading', { name: 'Only for the study room team' })).toBeVisible();
+});
+test('an admin approves, takes cash, ends a visit and is stopped from unsafe prices', async ({ page }) => {
+  await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click();
+  await expect(page.getByRole('heading', { name: '2 things need you' })).toBeVisible();
+  await page.getByRole('button', { name: 'Approve' }).first().click(); await expect(page.getByRole('heading', { name: '1 thing needs you' })).toBeVisible();
+  await page.getByRole('button', { name: 'End visit' }).first().click(); await page.getByLabel('Reason').fill('Not at the desk'); await page.getByRole('dialog').getByRole('button', { name: 'End visit' }).click();
+  await expect(page.getByText(/^Seat \d+ is clear\.$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Students' }).click(); await page.getByLabel('Find a student').fill('Asha'); await page.getByRole('button', { name: 'Asha Patil' }).click();
+  await page.getByLabel('Receipt number or note').fill('R-119'); await page.getByRole('button', { name: 'Record payment' }).click(); await expect(page.getByText('Recorded. Collect ₹1,296.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('link', { name: 'Money' }).click(); await page.getByLabel('One hour (points)').fill('10'); await page.getByRole('button', { name: 'Save prices and hours' }).click();
+  await expect(page.getByText('The hourly price must be higher than the points an owner earns in an hour.')).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as Excel' }).click()]); expect(file.suggestedFilename()).toBe('ekagrata-report.xlsx');
+});

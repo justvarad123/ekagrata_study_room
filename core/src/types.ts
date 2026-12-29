@@ -5,6 +5,8 @@ export type PlanUsed = 'monthly' | 'dayPass' | 'hourly';
 
 export interface Student {
   id: string; name: string; phone: string; category: Category; status: StudentStatus;
+  /** Their reserved seat, copied from the seat record so they can see it. */
+  seatId: string | null;
   planEndsAt: number | null;
   /** The Indian calendar day a day pass is valid for, as YYYY-MM-DD. */
   dayPassDate: string | null;

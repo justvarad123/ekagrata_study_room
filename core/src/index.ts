@@ -12,3 +12,4 @@ export * from './usecases/payments';
 export * from './usecases/report';
 export * from './api';
 export * from './seed';
+export { publish } from './seats';

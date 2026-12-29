@@ -19,3 +19,28 @@ jobs:
       - name: Same tests on the real Firestore emulator
         run: npm run test:emulator
       - run: npm run build -w functions
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -w web
+      - run: npm run build:demo -w web
+      - name: The live build must not contain the demo
+        run: |
+          NEXT_PUBLIC_FIREBASE_API_KEY=x npm run build -w web
+          ! grep -rlE "demo_order_|Pretend to pay" web/.next/static
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f web/Dockerfile -t web .
+      - run: |
+          docker run -d -p 8080:8080 web && sleep 4
+          curl -fsS http://127.0.0.1:8080/ | grep -q "Ekagrata Study Room"

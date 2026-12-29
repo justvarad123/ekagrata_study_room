@@ -10,7 +10,7 @@ export function saveProfile(ctx: Ctx, i: { name: string; category: Category }): 
     const old = await x.u.get<Student>('students', ctx.actorId);
     if (old) { old.name = i.name.trim(); return; }
     x.u.add<Student>('students', {
-      id: ctx.actorId, name: i.name.trim(), phone: ctx.phone, category: i.category, status: 'pending', planEndsAt: null, dayPassDate: null,
+      id: ctx.actorId, name: i.name.trim(), phone: ctx.phone, category: i.category, status: 'pending', seatId: null, planEndsAt: null, dayPassDate: null,
       earnedPoints: 0, boughtPoints: 0, heldPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: x.now,
     });
   });
@@ -23,9 +23,13 @@ export async function allocateSeat(ctx: Ctx, i: { seatId: string; studentId: str
     await settleIfOver(x, seat.sessionId);
     if (seat.occupiedUntil > x.now) throw new AppError('SEAT_TAKEN', { endsAt: seat.occupiedUntil });
     if (i.studentId) {
-      if ((await getStudent(x, i.studentId)).category !== 'reserved') throw new AppError('WRONG_CATEGORY');
+      const owner = await getStudent(x, i.studentId);
+      if (owner.category !== 'reserved') throw new AppError('WRONG_CATEGORY');
       if (await seatOwnedBy(x, i.studentId)) throw new AppError('ALREADY_HAS_SEAT');
+      owner.seatId = seat.id;
     }
+    const before = seat.ownerId ? await x.u.get<Student>('students', seat.ownerId) : null;
+    if (before) before.seatId = null;
     const releases = await releasesOf(x, seat.id);
     for (const r of releases) { r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt); }
     audit(x, 'allocateSeat', seat.id, '', { ownerId: seat.ownerId }, { ownerId: i.studentId });
