@@ -1,8 +1,14 @@
 node_modules/
 .next/
-lib/
+functions/lib/
 dist/
 .env*
 !.env.example
 *-debug.log
 serviceAccount*.json
+.superpowers/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.firebase/
