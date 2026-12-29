@@ -1,2 +1,3 @@
 import type { AnchorHTMLAttributes } from 'react';
-export default function Link({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) { return <a href={`#${href}`} {...p} />; }
+import { go } from './navigation';
+export default function Link({ href, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) { return <a href="#" {...p} onClick={(e) => { e.preventDefault(); go(href); }} />; }
