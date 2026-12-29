@@ -1,0 +1,8 @@
+node_modules/
+.next/
+lib/
+dist/
+.env*
+!.env.example
+*-debug.log
+serviceAccount*.json
