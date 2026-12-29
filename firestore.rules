@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function mine(field) { return signedIn() && resource.data[field] == request.auth.uid; }
+
+    // No browser writes anywhere: every change goes through Cloud Functions.
+    match /{document=**} { allow read: if admin(); allow write: if false; }
+    match /publicSeats/{id} { allow read: if signedIn(); }
+    match /settings/{id} { allow read: if signedIn(); }
+    match /students/{id} { allow get: if signedIn() && request.auth.uid == id; }
+    match /sessions/{id} { allow read: if mine('studentId'); }
+    match /payments/{id} { allow read: if mine('studentId'); }
+    match /pointsLedger/{id} { allow read: if mine('studentId'); }
+    match /earnedLots/{id} { allow read: if mine('studentId'); }
+    match /releases/{id} { allow read: if mine('ownerId'); }
+  }
+}

@@ -22,6 +22,7 @@ export const ERROR_TEXT = {
   NOT_ALLOWED: 'You are not allowed to do this.',
   NOT_FOUND: 'This no longer exists.',
   BAD_INPUT: 'Some details are missing or not valid.',
+  BUSY: 'Several people are doing this at once. Please try again.',
   PAYMENT_FAILED: 'The payment could not be started. Please try again.',
 } as const;
 export type ErrorCode = keyof typeof ERROR_TEXT;

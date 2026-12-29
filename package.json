@@ -13,7 +13,9 @@
   "scripts": {
     "test": "vitest run --project core --project functions",
     "test:emulator": "firebase emulators:exec --project demo-ekagrata --only firestore \"vitest run\"",
-    "typecheck": "tsc --noEmit -p core && tsc --noEmit -p functions && tsc --noEmit -p web"
+    "typecheck": "tsc --noEmit -p core && tsc --noEmit -p functions && tsc --noEmit -p web",
+    "seed": "tsx functions/scripts/seed.ts",
+    "make-admin": "tsx functions/scripts/make-admin.ts"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
@@ -21,6 +23,7 @@
     "@types/node": "^22",
     "firebase": "^13.5.1",
     "firebase-tools": "^16.0.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
