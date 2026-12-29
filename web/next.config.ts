@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import path from 'node:path';
 const root = path.join(import.meta.dirname, '..');
 export default {
+  // Always defined, so the bundler can drop the demo from the live build.
+  env: { NEXT_PUBLIC_DEMO: process.env.NEXT_PUBLIC_DEMO ?? '0' },
   output: 'standalone', transpilePackages: ['@ekagrata/core'], outputFileTracingRoot: root, turbopack: { root }, poweredByHeader: false,
   headers: async () => [{ source: '/:path*', headers: [
     { key: 'X-Content-Type-Options', value: 'nosniff' },
