@@ -40,7 +40,7 @@
 .gate-in { display: grid; gap: 1rem; justify-items: center; max-width: 30rem; } .gate .stack > .btn { justify-self: center; min-width: 15rem; }
 
 /* Home */
-.home { overflow-x: clip; } .home [lang='mr'] { font-family: 'Anek Devanagari Variable', sans-serif; }
+.front-door { position: relative; } .home { overflow-x: clip; } .home [lang='mr'] { font-family: 'Anek Devanagari Variable', sans-serif; }
 .home-top { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 1rem; max-width: 84rem; margin: 0 auto; }
 .home-top nav { display: flex; } .home-top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .55rem; color: #f0f7f3; text-decoration: none; font-weight: 550; } .home-top nav a:hover { color: var(--gold); }
 .home h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 1.4rem + 2.2vw, 3.1rem); line-height: 1.08; }

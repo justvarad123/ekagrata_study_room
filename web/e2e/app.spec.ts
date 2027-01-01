@@ -159,6 +159,11 @@ test('the home page shows the room, lets a visitor try a seat, and signs them in
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'Continue with Google' }).click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('you can take now');
 });
+test('the room never scrolls sideways while it is set out', async ({ page }) => {
+  await page.goto('/'); await page.locator('.register[data-arrive]').waitFor();
+  const wide = await page.evaluate(() => { const a = document.querySelector('.register')!.getAnimations()[0]!; a.pause(); a.currentTime = 0; return document.documentElement.scrollWidth - innerWidth; });
+  expect(wide).toBeLessThanOrEqual(0);
+});
 test('choosing a seat shows its desk, and taking it celebrates', async ({ page }) => {
   await seat(page, '118').click(); await expect(page.getByRole('dialog').locator('.cubicle[data-status=free]')).toContainText('118');
   await page.getByRole('link', { name: 'Scan the code (demo)' }).click(); await page.getByRole('button', { name: 'Take seat 118' }).click();
