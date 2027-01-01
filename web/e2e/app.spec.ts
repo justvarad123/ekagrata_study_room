@@ -109,3 +109,42 @@ test('replacing a QR code asks first', async ({ page }) => {
   await page.getByRole('button', { name: 'Replace QR code' }).click(); await page.getByRole('button', { name: 'Keep it' }).click();
   await page.getByRole('button', { name: 'Replace QR code' }).click(); await page.getByRole('button', { name: 'Replace code' }).click(); await expect(page.getByText(/^New code made/)).toBeVisible();
 });
+test('the seats a student can take are listed first, without searching the map', async ({ page }) => {
+  const picks = page.getByRole('group', { name: 'Seats you can take now' });
+  await expect(picks.getByRole('button')).toHaveText(['118', '131', '146']);
+  await expect(picks.getByRole('button').first()).toBeInViewport();
+  await picks.getByRole('button', { name: 'Look at seat 131' }).click();
+  await expect(page.getByRole('dialog', { name: 'Seat 131' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).click(); await be(page, 'asha');
+  await expect(page.getByRole('heading', { name: 'Your seat is 042' })).toBeVisible(); await expect(picks).toHaveCount(0);
+});
+test('the map is one tab stop and the arrow keys move between seats', async ({ page }) => {
+  await expect(page.locator('.seat[tabindex="0"]')).toHaveCount(1);
+  await seat(page, '001').focus();
+  await page.keyboard.press('ArrowRight'); await expect(seat(page, '002')).toBeFocused();
+  await page.keyboard.press('ArrowDown'); await expect(seat(page, '012')).toBeFocused();
+  await page.keyboard.press('End'); await expect(seat(page, '150')).toBeFocused();
+  await page.keyboard.press('ArrowDown'); await expect(seat(page, '150')).toBeFocused();
+  await expect(page.locator('.seat[tabindex="0"]')).toHaveText('150');
+});
+test('after closing time no seat looks or reads as free to take', async ({ page }) => {
+  for (let i = 0; i < 13; i++) await page.getByRole('button', { name: 'Skip 30 min' }).click();
+  await expect(page.getByRole('heading', { name: 'The study room is closed' })).toBeVisible();
+  await expect(page.locator('.register')).toHaveAttribute('data-closed', '');
+  await expect(page.getByRole('group', { name: 'Seats you can take now' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Free/ })).toHaveCount(0);
+  await seat(page, '118').click();
+  await expect(page.getByRole('dialog')).toContainText('The study room is closed. It opens at 8:00 AM.');
+  await expect(page.getByRole('dialog')).not.toContainText('Scan the code on the desk');
+});
+test('public pages never show unfinished wording', async ({ page }) => {
+  for (const p of ['contact', 'terms', 'privacy']) { await page.goto(`/${p}`); await expect(page.locator('main')).not.toContainText('To be added'); }
+});
+test('on a laptop the whole room fits beside its key', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.addStyleTag({ content: '.demo { display: none !important }' });
+  await expect(seat(page, '001')).toBeInViewport({ ratio: 1 }); await expect(seat(page, '150')).toBeInViewport({ ratio: 1 });
+});
+test('a phone shows every screen without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 }); await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click();
+  for (const name of ['Today', 'Seats', 'Students', 'Money']) { await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0); }
+});

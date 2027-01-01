@@ -15,15 +15,13 @@ export function Seats() {
   const w = settings && openingWindow(now, settings), open = w && now >= w.opensAt && now < w.closesAt;
   const s = seats?.find((x) => x.id === picked), v = s && seatView(s, now, regular);
   return <>
-    <div className="stack">
+    <SeatMap mine={own} list={!own} closed={!!w && !open} onPick={(x: PublicSeat) => pick(x.id)} intro={<div className="stack">
       <h1>{!seats || !w ? 'Seats' : !open ? 'The study room is closed' : student?.category === 'reserved' ? (own ? `Your seat is ${own}` : 'Seats') : free ? `${free} ${free === 1 ? 'seat' : 'seats'} you can take now` : 'Every seat is taken right now'}</h1>
-      {w && <p className="lead">{open ? `Open until ${formatTime(w.closesAt)}.` : `Closed. Open from ${formatTime(w.opensAt)} to ${formatTime(w.closesAt)}.`} {student?.category === 'reserved' ? 'Scan the QR code on your desk when you arrive.' : 'To take a seat, scan the QR code on its desk with your phone camera.'}</p>}
-    </div>
-    <SeatMap mine={own} onPick={(x: PublicSeat) => pick(x.id)} />
+      {w && <p className="lead">{open ? `Open until ${formatTime(w.closesAt)}.` : `It opens at ${formatTime(w.opensAt)} and closes at ${formatTime(w.closesAt)}.`} {!open ? '' : student?.category === 'reserved' ? 'Scan the QR code on your desk when you arrive.' : 'To take a seat, scan the QR code on its desk with your phone camera.'}</p>}
+    </div>} />
     {s && v && <Sheet title={`Seat ${s.id}`} onClose={() => pick(null)}>
-      <div className="bigseat"><i className={`mark ${v.status}`} aria-hidden /><b>{own === s.id ? 'Your seat' : STATUS_LABEL[v.status]}</b></div>
-      <p>{v.detail}</p>
-      {v.claimable && <p className="lead">Section {s.section}. Scan the code on the desk to take it.</p>}
+      {w && !open ? <p>The study room is closed. It opens at {formatTime(w.opensAt)}.</p> : <><p className="state"><i className={`mark ${v.status}`} aria-hidden /><b>{own === s.id ? 'Your seat' : STATUS_LABEL[v.status]}</b></p><p>{v.detail}</p></>}
+      {v.claimable && open && <p className="lead">Section {s.section}. Scan the code on the desk to take it.</p>}
       {backend.demoScan && <Link className="btn" href={backend.demoScan(s.id)}>Scan the code (demo)</Link>}
     </Sheet>}
   </>;

@@ -29,16 +29,16 @@ export function Claim() {
     router.push('/');
   });
   const big = <div className="bigseat"><strong className="lent">{seatId}</strong><h1>{here ? 'You are sitting here' : mine ? 'This is your seat' : refusal ? 'You cannot take this seat now' : 'Take this seat?'}</h1></div>;
-  if (!student) return <>{big}<p>Admins do not take seats.</p></>;
-  if (here) return <>{big}<p className="lead">Check out at the top of the page when you leave.</p></>;
-  if (mine) return <>{big}<p className="lead">Mark that you are here. If you lent the seat and nobody took it, it is kept for you again.</p><Problem text={go.error} /><Button busy={go.busy} onClick={claim}>I am here</Button></>;
+  if (!student) return <div className="panel stack roomy claim">{big}<p>Admins do not take seats.</p></div>;
+  if (here) return <div className="panel stack roomy claim">{big}<p className="lead">Check out at the top of the page when you leave.</p></div>;
+  if (mine) return <div className="panel stack roomy claim">{big}<p className="lead">Mark that you are here. If you lent the seat and nobody took it, it is kept for you again.</p><Problem text={go.error} /><Button busy={go.busy} onClick={claim}>I am here</Button></div>;
   const fix: Partial<Record<ErrorCode | 'UNKNOWN', [string, string]>> = { NO_PLAN: ['/plan', 'See plans and points'], NOT_ENOUGH_POINTS: ['/plan', 'Buy points'], OPEN_SEATS_FIRST: ['/', 'Find a free seat'], SEAT_TAKEN: ['/', 'Find a free seat'], SEAT_NOT_AVAILABLE: ['/', 'Find a free seat'] };
   const next = refusal && fix[refusal.code];
-  return <>{big}
+  return <div className="panel stack roomy claim">{big}
     {hourly && (quote || refusal?.code === 'NOT_ENOUGH_POINTS') && <Choices label="How long?" value={minutes} onChange={setMinutes} options={HOURS.map((m) => ({ value: m, text: duration(m * 60_000) }))} />}
     {refusal && <p className="problem" role="alert">{refusal.message}{typeof refusal.data.endsAt === 'number' ? ` It is free again by ${formatTime(refusal.data.endsAt)}.` : ''}{typeof refusal.data.seatId === 'string' ? ` Seat ${refusal.data.seatId} is one.` : ''}</p>}
     {quote?.kind === 'session' && <p className="lead">Yours until <b>{formatTime(quote.endsAt)}</b> ({duration(quote.endsAt - now)}). {quote.heldPoints ? `Costs ${points(quote.heldPoints)}. If you leave early, unused half hours come back to you.` : quote.planUsed === 'dayPass' ? 'Covered by your day pass.' : 'Covered by your monthly plan.'}</p>}
     <Problem text={go.error} />
     <div className="btn-row">{quote && <Button busy={go.busy} onClick={claim}>Take seat {seatId}</Button>}{next && <Button onClick={() => router.push(next[0])}>{next[1]}</Button>}{!quote && !refusal && <p className="loading">Checking the seat…</p>}</div>
-  </>;
+  </div>;
 }

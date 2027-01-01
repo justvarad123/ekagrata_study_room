@@ -1,1 +1,1 @@
-{ "name": "Ekagrata Study Room", "short_name": "Ekagrata", "start_url": "/", "display": "standalone", "background_color": "#fbfcff", "theme_color": "#1d3fbb", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
+{ "name": "Ekagrata Study Room", "short_name": "Ekagrata", "start_url": "/", "display": "standalone", "background_color": "#14205a", "theme_color": "#14205a", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

@@ -14,9 +14,8 @@ export function Plan() {
   return <>
     <div className="stack"><h1>{active ? `Your plan runs until ${formatDate(student.planEndsAt!)}` : 'You have no monthly plan right now'}</h1>
       {active && student.planEndsAt! - now < 5 * DAY && <p className="note">It ends in {Math.ceil((student.planEndsAt! - now) / DAY)} days. Renewing now keeps the days you have left.</p>}</div>
-    {student.category === 'reserved' ? <Reserved /> : <Flexible active={active} />}
-    <History />
-    {backend.canRemind && <Reminders />}
+    <div className="split"><div className="stack roomy">{student.category === 'reserved' ? <Reserved /> : <Flexible active={active} />}</div>
+      <div className="stack roomy"><History />{backend.canRemind && <Reminders />}</div></div>
   </>;
 }
 const AtDesk = ({ children }: { children: ReactNode }) => <p className="note">{children} Your plan or points start as soon as the study room records it.</p>;
@@ -26,9 +25,9 @@ function Reserved() {
   if (!settings || !lots) return null;
   const { balance, next, discount, total } = reservedFee(lots, settings, now);
   return <>
-    <section className="stack"><h2>Points from lending</h2><p className="balance">{balance.toLocaleString('en-IN')} <small>points, worth {rupees(Math.floor(balance / 10))}</small></p>
+    <section className="panel stack"><h2>Points from lending</h2><p className="balance">{balance.toLocaleString('en-IN')} <small>points, worth {rupees(Math.floor(balance / 10))}</small></p>
       <p className="lead">You earn {settings.earnPointsPerHour} points for each hour someone uses your seat.{next ? ` ${points(next.remaining)} expire on ${formatDate(next.expiresAt)}.` : ''}</p></section>
-    <section className="offer"><h2>Next month</h2>
+    <section className="panel offer"><h2>Next month</h2>
       <dl><Row label="Reserved seat">{rupees(settings.reservedFee)}</Row><Row label={`Points used (${discount.points.toLocaleString('en-IN')})`}>− {rupees(discount.rupees)}</Row><div className="row total"><dt>You pay</dt><dd>{rupees(total)}</dd></div></dl>
       <small>Points can cover up to {settings.discountCapPercent}% of the fee.</small>
       {student!.seatId ? <AtDesk>Pay {rupees(total)} at the study room.</AtDesk> : <Empty>You can pay once the study room gives you a seat.</Empty>}</section>
@@ -39,8 +38,8 @@ function Flexible({ active }: { active: boolean }) {
   if (!settings) return null;
   const hasDay = student!.dayPassDate === istDate(now), short = student!.boughtPoints < settings.dayPassPoints;
   return <>
-    <section className="offer"><header><h2>Monthly</h2><b>{rupees(settings.flexibleFee)}</b></header><p className="lead">Any free seat, as often as you like, for a month. A seat is not guaranteed.</p></section>
-    <section className="offer"><header><h2>By the hour or day</h2><b>{points(student!.boughtPoints)}</b></header>
+    <section className="panel offer"><header><h2>Monthly</h2><b>{rupees(settings.flexibleFee)}</b></header><p className="lead">Any free seat, as often as you like, for a month. A seat is not guaranteed.</p></section>
+    <section className="panel offer"><header><h2>By the hour or day</h2><b>{points(student!.boughtPoints)}</b></header>
       <p className="lead">{settings.hourlyPoints} points an hour, or {settings.dayPassPoints} points for the whole day. 10 points cost ₹1, from {rupees(settings.minTopUpRupees)}.{student!.heldPoints ? ` ${points(student!.heldPoints)} are held for your current seat.` : ''}</p>
       <Problem text={error} />
       {!active && (hasDay || !short) && <Button busy={busy} disabled={hasDay || student!.status !== 'active'} onClick={() => run(async () => { await backend.call('buyDayPass', {}); toast('Day pass active until closing time.'); })}>{hasDay ? 'Day pass active today' : `Use ${settings.dayPassPoints} points for a day pass`}</Button>}

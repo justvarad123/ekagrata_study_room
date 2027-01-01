@@ -15,15 +15,15 @@ export function MySeat() {
   const v = seatView(seat, now, false), coming = (releases ?? []).filter((r) => r.status === 'active' && r.endsAt > now).reverse(), past = (releases ?? []).filter((r) => !coming.includes(r));
   const inUse = seat.busyUntil > now;
   const state = inUse ? `Someone is using it. It is yours again at ${formatTime(seat.busyUntil)}.` : v.status === 'lent' ? `Lent until ${formatTime(seat.releaseEndsAt!)}. Nobody has taken it yet.` : 'Kept for you.';
-  return <>
+  return <div className="split"><div className="panel stack">
     <div className="bigseat"><strong className={v.status === 'lent' || inUse ? 'lent' : ''}>{seat.id}</strong><div><h1>Your seat</h1><p className="lead">{state}</p></div></div>
     {inUse && <p className="note">Back early? You can use any regular free seat until then. Scan the code on its desk.</p>}
     {(student.planEndsAt ?? 0) <= now ? <p className="problem">Your plan has ended. Renew it under Plan and points to lend your seat.</p> : <Lend />}
-    <section className="stack"><h2>Lent times</h2>
+    </div><section className="stack"><h2>Lent times</h2>
       {coming.length ? <dl>{coming.map((r) => <Coming key={r.id} r={r} claimed={inUse && r.startsAt <= now} />)}</dl> : <Empty>Nothing planned. When you lend your seat, it shows here.</Empty>}
       {past.length > 0 && <details><summary>Earlier ({past.length})</summary><dl>{past.map((r) => <div className="row" key={r.id}><dt>{formatDate(r.startsAt)}, {formatTime(r.startsAt)} to {formatTime(r.endedAt ?? r.endsAt)}</dt><dd>{r.status === 'cancelled' ? 'Cancelled' : 'Done'}</dd></div>)}</dl></details>}
     </section>
-  </>;
+  </div>;
 }
 function Lend() {
   const { settings, now, student, backend, toast } = useApp(), { busy, error, run } = useAction();

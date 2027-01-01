@@ -15,8 +15,7 @@ export function SeatsAdmin() {
   void backend;
   if (codes) return <><div className="stack no-print"><h1>{codes.length === 1 ? `QR code for seat ${codes[0]!.id}` : `QR codes for ${codes.length} seats`}</h1><p className="lead">Print, cut out and stick each code on its own desk.</p><div className="btn-row"><Button onClick={() => window.print()}>Print</Button><Button kind="quiet" onClick={() => setCodes(null)}>Back to seats</Button></div></div>
     <div className="qr-sheet">{codes.map((c) => <figure key={c.id}><img src={c.src} alt={`QR code for seat ${c.id}`} /><figcaption><b>{c.id}</b><br />Scan to take this seat</figcaption></figure>)}</div></>;
-  return <><div className="stack"><h1>Seats</h1><p className="lead">Choose a seat to give it to a student, close it or end a visit.</p><Button kind="quiet" busy={make.busy} disabled={!seats} onClick={() => print(seats!)}>Print all QR codes</Button><Problem text={make.error} /></div>
-    <SeatMap onPick={(s) => pick(s.id)} />
+  return <><SeatMap onPick={(s) => pick(s.id)} intro={<div className="stack"><h1>Seats</h1><p className="lead">Choose a seat to give it to a student, close it or end a visit.</p><Button kind="quiet" busy={make.busy} disabled={!seats} onClick={() => print(seats!)}>Print all QR codes</Button><Problem text={make.error} /></div>} />
     {picked && <SeatSheet id={picked} onClose={() => pick(null)} onPrint={(s) => { pick(null); void print([s]); }} />}</>;
 }
 function SeatSheet({ id, onClose, onPrint }: { id: string; onClose: () => void; onPrint: (s: Seat) => void }) {

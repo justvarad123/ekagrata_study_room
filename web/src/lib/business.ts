@@ -17,4 +17,5 @@ export const BUSINESS = {
   updated: '',
 };
 export const missingFacts = () => Object.entries(BUSINESS).filter(([, v]) => !v.trim()).map(([k]) => k);
-export const fact = (k: keyof typeof BUSINESS) => BUSINESS[k] || 'To be added before opening.';
+/** The fact, or nothing while it is empty. Pages leave the line out instead of showing unfinished wording. */
+export const fact = (k: keyof typeof BUSINESS) => BUSINESS[k].trim() || null;

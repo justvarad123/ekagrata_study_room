@@ -23,7 +23,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 export function Choices<T extends string | number>({ label, options, value, onChange }: { label: string; options: { value: T; text: string }[]; value: T | null; onChange: (v: T) => void }) {
   const name = useId();
-  return <fieldset className="choices"><legend>{label}</legend>{options.map((o) => (
+  return <fieldset className="choices" data-many={options.length > 4 ? '' : undefined}><legend>{label}</legend>{options.map((o) => (
     <label key={o.value}><input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} /><span>{o.text}</span></label>
   ))}</fieldset>;
 }
