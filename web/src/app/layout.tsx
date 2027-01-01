@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import '@fontsource-variable/anek-latin/wdth.css';
 import '@fontsource-variable/anek-devanagari/wght.css';
 import '@fontsource/dm-serif-display/latin-400.css';
+import '@fontsource/rozha-one/devanagari-400.css';
 import './globals.css';
 import './home.css';
 import { Shell } from '@/ui/Shell';

@@ -51,7 +51,7 @@
 .hero-lit { animation: floors-on 2.1s .35s both; }
 @keyframes floors-on { 0% { clip-path: inset(100% 0 0); } 8%, 42% { clip-path: inset(52% 0 0); } 50%, 100% { clip-path: inset(0); } }
 .hero-in { position: relative; display: grid; gap: .8rem; padding: 0 1.2rem 1.6rem; max-width: 40rem; }
-.hero h1 { font-size: clamp(2.5rem, 11.4vw, 4rem); line-height: 1; color: #fff; } .hero h1 span { display: block; font-size: 1.62em; font-weight: 800; line-height: .98; margin-bottom: -.06em; color: var(--gold); letter-spacing: -.01em; }
+.hero h1 { font-size: clamp(2.5rem, 11.4vw, 4rem); line-height: 1; color: #fff; } .hero h1 [lang='mr'] { display: block; font-family: 'Rozha One', serif; font-size: 1.72em; font-weight: 400; line-height: 1.12; margin-bottom: -.02em; color: var(--gold); letter-spacing: 0; }
 .hero-tag { font-size: 1.15rem; font-weight: 550; } .hero p:not(.hero-tag, .problem) { color: #cfe2dc; max-width: 40ch; } .hero-do { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; } .hero-do .btn { min-height: 54px; padding-inline: 1.05rem; } .hero .btn.quiet { background: rgb(4 31 35 / .6); }
 .hero small { max-width: 46ch; }
 .home section:not(.hero) { max-width: 76rem; margin: 0 auto; padding: 4.5rem 1.2rem; } .home section p { max-width: 52ch; }
@@ -77,11 +77,12 @@
 .visit-us { display: grid; gap: 1.8rem; } .visit-us > img { display: block; width: 100%; height: auto; border-radius: 14px; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; } .visit-us .btn { margin-top: 1.2rem; }
 .calls { display: grid; gap: .7rem; margin-top: 1.2rem; } .calls a { display: grid; padding: .7rem 1rem; border: 1.5px solid var(--edge); border-radius: 10px; color: inherit; text-decoration: none; transition: border-color .15s; } .calls a:hover { border-color: var(--gold); } .calls span { color: var(--soft); } .calls b { font-size: 1.55rem; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--gold); }
 .rules li { display: grid; gap: .15rem; padding: 1rem 0 1rem 3.2rem; border-top: 1px solid var(--line); position: relative; counter-increment: rule; } .rules li::before { content: counter(rule); position: absolute; left: 0; top: .75rem; font-family: var(--serif); font-size: 1.9rem; color: var(--gold); } .rules b { font-size: 1.15rem; line-height: 1.4; }
-.legal h1 [lang='mr'] { font-family: 'Anek Devanagari Variable', sans-serif; font-weight: 750; }
+.legal h1 [lang='mr'] { font-family: 'Rozha One', serif; font-size: 1.25em; font-weight: 400; line-height: 1.3; }
 
 @media (min-width: 720px) { .calls { grid-template-columns: 1fr 1fr; } .floors { grid-template-columns: 1fr 1fr; gap: 1.5rem; } .floors h2, .floors small { grid-column: 1 / -1; } .floors figure:nth-of-type(2) { margin-top: 3.5rem; } }
 @media (min-width: 960px) {
   .home-top { padding: 1rem 2rem; } .home section:not(.hero) { padding: 7rem 2rem; }
+  .hero h1 [lang='mr'] { font-size: 1.6em; }
   .hero { align-items: center; min-height: min(100svh, 54rem); } .hero-in { padding: 4rem 2rem 2rem; width: 100%; max-width: 84rem; margin: 0 auto; gap: 1.1rem; } .hero h1 { font-size: clamp(3.6rem, 6vw, 5.4rem); } .hero-tag { font-size: 1.4rem; }
   .hero-sky { left: auto; width: min(58vw, 58rem); } .hero-sky img { object-position: 50% 28%; } .hero-sky::after { background: linear-gradient(90deg, var(--page), rgb(4 31 35 / .2) 42%, transparent 70%), linear-gradient(transparent 70%, var(--page)); }
   .home .story { display: grid; grid-template-columns: 1.1fr 1fr; gap: 5rem; padding-block: 2rem 0; } .story-desk { height: 100vh; display: grid; align-items: center; background: none; padding: 0; } .story-desk .cubicle { max-width: 34rem; } .story-steps { padding: 22vh 0 26vh; } .story-steps li { min-height: 58vh; }
