@@ -19,8 +19,8 @@ jobs:
       - run: npm test
       - name: Same tests on the real Firestore emulator
         run: npm run test:emulator
-      - name: Netlify can package the server
-        run: npx -y @netlify/zip-it-and-ship-it@latest server/netlify /tmp/packed
+      - name: The server starts from its Netlify package
+        run: npm run check:package
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 20

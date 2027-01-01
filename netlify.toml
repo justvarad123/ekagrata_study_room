@@ -1,6 +1,6 @@
 # The server only. The website is on Firebase Hosting.
 [build]
-  command = "npm run typecheck:server"
+  command = "npm run typecheck:server && npm run build:server"
   publish = "server/public"
   # A live deploy uses 15 of the free plan's monthly credits, so skip it unless the server changed.
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- core server netlify.toml package-lock.json"
@@ -8,5 +8,3 @@
   NODE_VERSION = "22"
 [functions]
   directory = "server/netlify"
-  node_bundler = "esbuild"
-  external_node_modules = ["firebase-admin"]

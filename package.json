@@ -17,7 +17,9 @@
     "typecheck": "tsc --noEmit -p core && tsc --noEmit -p server && tsc --noEmit -p web",
     "restore": "tsx server/restore-cli.ts",
     "check:production": "tsx scripts/check-production.ts",
-    "typecheck:server": "tsc --noEmit -p core && tsc --noEmit -p server"
+    "typecheck:server": "tsc --noEmit -p core && tsc --noEmit -p server",
+    "build:server": "node server/build.mjs",
+    "check:package": "npm run build:server && node server/check-package.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
@@ -27,7 +29,8 @@
     "firebase-tools": "^16.0.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "esbuild": "^0.28.2"
   },
   "overrides": {
     "exceljs": {
