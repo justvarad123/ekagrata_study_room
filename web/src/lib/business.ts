@@ -6,7 +6,7 @@ export const BUSINESS = {
   name: 'Ekagrata Study Room',
   /** The legal name on your business registration. */
   legalName: '',
-  address: '',
+  address: '1st and 3rd floor, City Heights Building, Paithan Gate-Nirala Bazar Rd, opposite Adchitre Netralay, Jijamata Colony, Paithan Gate, Sanmitra Colony, Nirala Bazar, Chhatrapati Sambhajinagar, Maharashtra 431001',
   phone: '',
   email: '',
   /** Your refund rule for monthly plans and unused points, in plain words. */

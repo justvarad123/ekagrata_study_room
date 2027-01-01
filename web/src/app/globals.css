@@ -151,6 +151,7 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 .gate .btn { background: var(--marker); border-color: var(--marker); color: var(--ink); min-height: 54px; font-size: 1.1rem; } .gate .btn:hover { background: #ffe56f; border-color: #ffe56f; } .gate-page :focus-visible { outline-color: #fff; }
 .gate-page .foot a { color: #d6ddf7; } .gate-page .foot a:hover { color: #fff; }
 
+.contact .row { display: block; } .contact .row dd { text-align: left; max-width: 46ch; text-wrap: pretty; }
 .legal { max-width: 44rem; gap: 1rem; } .legal h2 { margin-top: .8rem; } .legal .panel h2 { margin-top: 0; } .legal ul { padding-left: 1.2rem; display: grid; gap: .4rem; }
 .demo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem 1rem; background: var(--marker-pale); border-bottom: 1px solid var(--line); font-size: .9rem; }
 .demo select, .demo button { min-height: 36px; border: 1px solid var(--edge); border-radius: 6px; background: #fff; padding: .2rem .5rem; }
