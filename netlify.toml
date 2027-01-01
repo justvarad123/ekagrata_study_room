@@ -6,5 +6,7 @@
   ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- core server netlify.toml package-lock.json"
 [build.environment]
   NODE_VERSION = "22"
+  # Netlify sees the Next.js website in this repo and adds its Next.js plugin, which fails here because this site is only the server.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
 [functions]
   directory = "server/netlify"

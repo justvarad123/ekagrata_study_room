@@ -7,7 +7,7 @@ Everything runs on free plans, with no card: the website, database and sign-in o
 1. **Google sign-in:** in the [Firebase console](https://console.firebase.google.com/project/ekagrata-study-room/authentication), open Authentication, choose Get started, then Sign-in method > Google > Enable. Pick your support email and save.
 2. **Database:** open [Firestore](https://console.firebase.google.com/project/ekagrata-study-room/firestore) and choose Create database. Standard edition, location `asia-south1 (Mumbai)`, production mode. The location cannot be changed later.
 3. **Server key:** open Project settings > Service accounts > Generate new private key. This file gives full access to the database. Never put it in GitHub, a chat or an email. You need it only for the next step.
-4. **Server:** in [Netlify](https://app.netlify.com), choose Add new project > Import an existing project > GitHub > `ekagrata_study_room`. Keep the settings it finds. Before deploying, add two environment variables:
+4. **Server:** in [Netlify](https://app.netlify.com), choose Add new project > Import an existing project > GitHub > `ekagrata_study_room`. Leave the package directory empty and keep the other settings it finds. Before deploying, add two environment variables:
    - `FIREBASE_SERVICE_ACCOUNT`: everything inside the key file, pasted as it is. Mark it as secret.
    - `ADMIN_EMAILS`: the Google addresses of the admins, separated by commas.
 
