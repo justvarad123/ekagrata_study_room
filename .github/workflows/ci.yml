@@ -34,7 +34,7 @@ jobs:
       - name: The live build must not contain the demo
         run: |
           NEXT_PUBLIC_FIREBASE_API_KEY=x npm run build -w web
-          ! grep -rlE "demo_order_|Pretend to pay" web/.next/static
+          ! grep -rlE "Demo. You are|Points from last month" web/.next/static
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20

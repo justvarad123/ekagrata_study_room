@@ -5,7 +5,6 @@ import { hourlyCharge } from '../points';
 import { currentRelease, getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
 import { formatTime, istDate, MINUTE, openingWindow } from '../time';
 import type { Admin, Attendance, PlanUsed, Release, Seat, Session, Student } from '../types';
-import { expireOrders } from './payments';
 
 export type ClaimResult =
   | { kind: 'attendance' }
@@ -173,5 +172,4 @@ export async function sweep(ctx: Ctx): Promise<void> {
     r.status = 'ended'; r.endedAt = r.endsAt;
     publish(x, seat, rest);
   });
-  await expireOrders(ctx);
 }

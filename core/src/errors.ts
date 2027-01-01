@@ -24,7 +24,7 @@ export const ERROR_TEXT = {
   NOT_FOUND: 'This no longer exists.',
   BAD_INPUT: 'Some details are missing or not valid.',
   BUSY: 'Several people are doing this at once. Please try again.',
-  PAYMENT_FAILED: 'The payment could not be started. Please try again.',
+  AMOUNT_CHANGED: 'The amount has changed since you opened this. Check the new amount and record it again.',
 } as const;
 export type ErrorCode = keyof typeof ERROR_TEXT;
 export class AppError extends Error {

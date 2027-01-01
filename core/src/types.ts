@@ -11,8 +11,6 @@ export interface Student {
   /** The Indian calendar day a day pass is valid for, as YYYY-MM-DD. */
   dayPassDate: string | null;
   earnedPoints: number; boughtPoints: number; heldPoints: number;
-  /** Points used on two payments at once. Repaid from new points or added to the next fee. */
-  owedPoints: number;
   activeSessionId: string | null; fcmTokens: string[]; createdAt: number;
 }
 /** Private: holds the QR token and the owner. Only admins can read it. */
@@ -37,22 +35,18 @@ export interface Session {
   status: 'active' | 'closed' | 'overstayed';
 }
 export interface EarnedLot { id: string; studentId: string; remaining: number; expiresAt: number; open: boolean }
-export type LedgerReason = 'earn' | 'topUp' | 'hold' | 'charge' | 'refund' | 'dayPass' | 'discount' | 'discountReturned' | 'expire' | 'adjust' | 'repay';
+export type LedgerReason = 'earn' | 'topUp' | 'hold' | 'charge' | 'refund' | 'dayPass' | 'discount' | 'expire' | 'adjust';
 export interface LedgerEntry {
   id: string; studentId: string; balance: 'earned' | 'bought' | 'held'; delta: number;
   reason: LedgerReason; refId: string; at: number; by: string;
 }
 export type Purpose = 'reservedPlan' | 'flexiblePlan' | 'topUp';
 export interface Payment {
-  id: string; studentId: string; purpose: Purpose; amountRupees: number;
-  discountPoints: number; owedPoints: number; lotUse: { lotId: string; points: number }[];
-  status: 'created' | 'paid' | 'expired'; method: 'razorpay' | 'cash';
-  orderId: string | null; razorpayPaymentId: string | null; createdAt: number; paidAt: number | null;
+  id: string; studentId: string; purpose: Purpose; amountRupees: number; discountPoints: number;
+  method: 'cash' | 'upi'; note: string; paidAt: number;
 }
 export interface Attendance { id: string; date: string; studentId: string; seatId: string; firstAt: number }
-export interface AuditEntry { id: string; action: string; targetId: string; reason: string; by: string; at: number; before: unknown; after: unknown;
-  /** True until an admin has looked at it. */
-  flag: boolean }
+export interface AuditEntry { id: string; action: string; targetId: string; reason: string; by: string; at: number; before: unknown; after: unknown }
 export interface Admin { id: string; fcmTokens: string[] }
 export interface Settings {
   reservedFee: number; flexibleFee: number; hourlyPoints: number; dayPassPoints: number;

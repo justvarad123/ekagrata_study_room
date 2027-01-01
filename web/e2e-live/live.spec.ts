@@ -35,7 +35,7 @@ test('a student joins, is approved, pays cash, takes a seat and checks out', asy
   const { qrToken } = (await db.doc('seats/005').get()).data()!;
   await student.goto(`/s/005?t=${qrToken}`); await expect(student.getByText('You need an active plan, a day pass or points for this.')).toBeVisible();
   await admin.getByRole('link', { name: 'Students' }).click(); await admin.getByRole('button', { name: 'Mira Test' }).click();
-  await admin.getByLabel('Receipt number or note').fill('R1'); await admin.getByRole('button', { name: 'Record payment' }).click(); await expect(admin.getByText('Recorded. Collect ₹1,000.')).toBeVisible();
+  await admin.getByLabel('Receipt number or note').fill('R1'); await admin.getByRole('button', { name: 'Record payment' }).click(); await expect(admin.getByText('₹1,000 recorded for Mira Test.')).toBeVisible();
 
   await student.reload(); await student.getByRole('button', { name: 'Take seat 005' }).click();
   await expect(student.getByRole('region', { name: 'Your current seat' })).toContainText('Seat 005');

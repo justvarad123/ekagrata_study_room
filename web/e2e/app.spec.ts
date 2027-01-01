@@ -65,21 +65,10 @@ test('a lent seat waits for regular seats, then earns points and comes back on t
   await page.getByRole('link', { name: 'Plan and points' }).click();
   await expect(page.getByText('Someone used your seat')).toBeVisible();
 });
-test('renewal shows the discount and waits for the server to confirm', async ({ page }) => {
+test('renewal shows the discount and where to pay', async ({ page }) => {
   await be(page, 'asha'); await page.getByRole('link', { name: 'Plan and points' }).click();
-  const offer = page.locator('.offer'); await expect(offer).toContainText('₹1,400'); await expect(offer).toContainText('− ₹104'); await expect(offer).toContainText('₹1,296');
-  const before = await page.getByRole('heading', { level: 1 }).textContent();
-  await page.getByRole('button', { name: 'Renew for ₹1,296' }).click(); await page.getByRole('button', { name: 'Pretend to pay' }).click();
-  await expect(page.getByText(/Waiting for the bank/)).toBeVisible();
-  await expect(page.getByText('Paid. Your plan is active.')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(before!);
-});
-test('an unfinished payment keeps its price and can be cancelled', async ({ page }) => {
-  await be(page, 'asha'); await page.getByRole('link', { name: 'Plan and points' }).click();
-  await page.getByRole('button', { name: 'Renew for ₹1,296' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('button', { name: 'Finish paying ₹1,296' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel this payment' }).click();
-  await expect(page.getByRole('button', { name: 'Renew for ₹1,296' })).toBeVisible(); await expect(page.locator('.balance')).toContainText('1,040');
+  const offer = page.locator('.offer'); await expect(offer).toContainText('₹1,400'); await expect(offer).toContainText('− ₹104'); await expect(offer).toContainText('Pay ₹1,296 at the study room.');
+  await expect(page.getByRole('button', { name: /pay/i })).toHaveCount(0);
 });
 test('an owner back early is told when their seat is free', async ({ page }) => {
   await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click(); await page.getByRole('navigation').getByRole('link', { name: 'Seats' }).click();
@@ -99,21 +88,21 @@ test('signing in to a scanned seat link comes back to the same seat', async ({ p
 test('students cannot open admin screens', async ({ page }) => {
   await page.goto('/admin'); await expect(page.getByRole('heading', { name: 'Only for the study room team' })).toBeVisible();
 });
-test('an admin approves, takes cash, ends a visit and is stopped from unsafe prices', async ({ page }) => {
+test('an admin approves, takes a payment, ends a visit and is stopped from unsafe prices', async ({ page }) => {
   await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click();
   await expect(page.getByRole('heading', { name: '2 things need you' })).toBeVisible();
   await page.getByRole('button', { name: 'Approve' }).first().click(); await expect(page.getByRole('heading', { name: '1 thing needs you' })).toBeVisible();
   await page.getByRole('button', { name: 'End visit' }).first().click(); await page.getByLabel('Reason').fill('Not at the desk'); await page.getByRole('dialog').getByRole('button', { name: 'End visit' }).click();
   await expect(page.getByText(/^Seat \d+ is clear\.$/)).toBeVisible();
   await page.getByRole('link', { name: 'Students' }).click(); await page.getByLabel('Find a student').fill('Asha'); await page.getByRole('button', { name: 'Asha Patil' }).click();
-  await page.getByLabel('Receipt number or note').fill('R-119'); await page.getByRole('button', { name: 'Record payment' }).click(); await expect(page.getByText('Recorded. Collect ₹1,296.')).toBeVisible();
+  await expect(page.getByText('₹1,296 to collect, after 1,040 points off')).toBeVisible(); await page.getByText('UPI', { exact: true }).locator('..').getByRole('radio').check(); await page.getByLabel('Receipt number or note').fill('R-119'); await page.getByRole('button', { name: 'Record payment' }).click(); await expect(page.getByText('₹1,296 recorded for Asha Patil.')).toBeVisible();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('link', { name: 'Money' }).click(); await page.getByLabel('One hour (points)').fill('10'); await page.getByRole('button', { name: 'Save prices and hours' }).click();
   await expect(page.getByText('The hourly price must be higher than the points an owner earns in an hour.')).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as Excel' }).click()]); expect(file.suggestedFilename()).toBe('ekagrata-report.xlsx');
 });
 test('the public pages open without signing in', async ({ page }) => {
-  for (const p of ['pricing', 'contact', 'terms', 'privacy', 'refunds']) { await page.goto(`/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(page.getByText('Demo. You are')).toHaveCount(0); }
+  for (const p of ['pricing', 'contact', 'terms', 'privacy']) { await page.goto(`/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(page.getByText('Demo. You are')).toHaveCount(0); }
   await page.goto('/nowhere'); await expect(page.getByRole('heading', { name: 'There is no page here' })).toBeVisible();
 });
 test('replacing a QR code asks first', async ({ page }) => {

@@ -1,7 +1,7 @@
 import type { U } from './context';
 import { AppError } from './errors';
 import { DAY } from './time';
-import type { EarnedLot, LedgerEntry, LedgerReason, Payment, Student } from './types';
+import type { EarnedLot, LedgerEntry, LedgerReason, Student } from './types';
 
 const FIELD = { earned: 'earnedPoints', bought: 'boughtPoints', held: 'heldPoints' } as const;
 
@@ -17,36 +17,22 @@ export function moveBalance(x: U, s: Student, balance: keyof typeof FIELD, delta
 }
 export function earn(x: U, s: Student, points: number, from: number, reason: LedgerReason, refId: string) {
   if (points <= 0) return;
-  const repay = Math.min(points, s.owedPoints), rest = points - repay;
   moveBalance(x, s, 'earned', points, reason, refId);
-  moveBalance(x, s, 'earned', -repay, 'repay', refId);
-  s.owedPoints -= repay;
-  if (rest) x.u.add<EarnedLot>('earnedLots', { id: x.ctx.newId(), studentId: s.id, remaining: rest, expiresAt: from + x.settings.earnedExpiryDays * DAY, open: true });
+  x.u.add<EarnedLot>('earnedLots', { id: x.ctx.newId(), studentId: s.id, remaining: points, expiresAt: from + x.settings.earnedExpiryDays * DAY, open: true });
 }
 export async function usableLots(x: U, studentId: string): Promise<EarnedLot[]> {
   await x.u.query<EarnedLot>({ collection: 'earnedLots', where: [['studentId', '==', studentId], ['open', '==', true]] });
-  // Includes lots reopened earlier in this transaction, which the query cannot see.
+  // Includes lots added earlier in this transaction, which the query cannot see.
   return x.u.cached<EarnedLot>('earnedLots').filter((l) => l.studentId === studentId && l.open && l.expiresAt > x.now).sort((a, b) => a.expiresAt - b.expiresAt);
 }
-/** Spends the points that expire soonest. Returns what each lot gave. */
+/** Spends the points that expire soonest. */
 export async function spendEarned(x: U, s: Student, points: number, reason: LedgerReason, refId: string) {
-  const use: Payment['lotUse'] = [];
   let left = points;
   for (const lot of await usableLots(x, s.id)) {
     const take = Math.min(left, lot.remaining);
     if (!take) break;
     lot.remaining -= take; lot.open = lot.remaining > 0; left -= take;
-    use.push({ lotId: lot.id, points: take });
   }
   if (left) throw new AppError('NOT_ENOUGH_POINTS');
   moveBalance(x, s, 'earned', -points, reason, refId);
-  return use;
-}
-/** Puts held discount points back with their original expiry. */
-export async function returnEarned(x: U, s: Student, p: Payment) {
-  for (const { lotId, points } of p.lotUse) {
-    const lot = await x.u.get<EarnedLot>('earnedLots', lotId);
-    if (lot) { lot.remaining += points; lot.open = true; }
-  }
-  moveBalance(x, s, 'earned', p.discountPoints, 'discountReturned', p.id);
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adjustPoints, buyDayPass, cancelRelease, checkOut, claimSeat, confirmPayment, createOrder, expirePoints, releaseSeat, report, sweep, type Student } from '@ekagrata/core';
+import { adjustPoints, buyDayPass, cancelRelease, checkOut, claimSeat, expirePoints, recordPayment, releaseSeat, report, sweep, type Student } from '@ekagrata/core';
 import { at, scan, world } from './world';
 
 it('every balance equals the sum of its ledger after 200 random operations', async () => {
@@ -17,7 +17,7 @@ it('every balance equals the sum of its ledger after 200 random operations', asy
       case 0: await ok(releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: 'now', endsAt: Math.ceil((w.clock + 1) / 1_800_000) * 1_800_000 + rnd(4) * 1_800_000 })); break;
       case 1: case 2: await ok(claimSeat(ctx, scan(rnd(2) ? '001' : '002', 30 * (1 + rnd(4))))); break;
       case 3: if (s.activeSessionId) await ok(checkOut(ctx, { sessionId: s.activeSessionId })); break;
-      case 4: { const o: any = await ok(createOrder(ctx, { purpose: who === 'asha' ? 'reservedPlan' : 'topUp', topUpRupees: 100 })); if (o && rnd(2)) await ok(confirmPayment(w.admin, { paymentId: o.paymentId, amountPaise: o.amountRupees * 100, razorpayPaymentId: 'p' })); break; }
+      case 4: await ok(recordPayment(w.admin, { studentId: who, purpose: who === 'asha' ? 'reservedPlan' : 'topUp', topUpRupees: 100, method: 'cash', reason: 'r', requestId: `q${i}` })); break;
       case 5: await ok(adjustPoints(w.admin, { studentId: who, balance: rnd(2) ? 'earned' : 'bought', delta: rnd(200) - 80, reason: 'r' })); break;
       case 6: await ok(buyDayPass(ctx, {})); break;
       case 7: await sweep(w.admin); if (!rnd(4)) await expirePoints(w.admin); break;
@@ -37,9 +37,7 @@ it('reports income, reuse and points owed', async () => {
   const w = await world();
   await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: 'now', endsAt: at('18:00') });
   const c: any = await claimSeat(w.ctx('bela'), scan('001')); w.clock = at('15:30'); await checkOut(w.ctx('bela'), c);
-  const o = await createOrder(w.ctx('bela'), { purpose: 'topUp', topUpRupees: 200 });
-  await confirmPayment(w.admin, { paymentId: o.paymentId, amountPaise: 20000, razorpayPaymentId: 'p' });
-  await createOrder(w.ctx('chitra'), { purpose: 'topUp', topUpRupees: 500 });
+  await recordPayment(w.admin, { studentId: 'bela', purpose: 'topUp', topUpRupees: 200, method: 'upi', reason: 'r', requestId: 'q' });
   const r = await report(w.admin, { from: at('00:00'), to: at('23:59') });
   expect(r).toMatchObject({ incomeRupees: 200, pointsEarned: 15, pointsOwed: 15, hoursReleased: 4, hoursReused: 1.5 });
   expect(r.attendance).toMatchObject([{ name: 'bela', seatId: '001', date: '2027-01-05' }]);

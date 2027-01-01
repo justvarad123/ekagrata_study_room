@@ -9,7 +9,6 @@ export interface Ctx {
   scheduler: { at(time: number, job: Job): Promise<void> };
   /** Returns the tokens that no longer work. */
   notifier: { send(tokens: string[], title: string, body: string): Promise<string[]> };
-  gateway: { createOrder(o: { amountPaise: number; receipt: string }): Promise<{ id: string }> };
 }
 export interface U { u: UnitOfWork; ctx: Ctx; now: number; settings: Settings }
 
@@ -39,6 +38,6 @@ export async function activeStudent(x: U): Promise<Student> {
   if (s.status === 'pending') throw new AppError('NOT_APPROVED');
   return s;
 }
-export function audit(x: U, action: string, targetId: string, reason: string, before: unknown, after: unknown, o: { flag?: boolean; id?: string } = {}) {
-  x.u.add<AuditEntry>('auditLog', { id: o.id ?? x.ctx.newId(), action, targetId, reason, by: x.ctx.actorId, at: x.now, before, after, flag: o.flag ?? false });
+export function audit(x: U, action: string, targetId: string, reason: string, before: unknown, after: unknown, id = x.ctx.newId()) {
+  x.u.add<AuditEntry>('auditLog', { id, action, targetId, reason, by: x.ctx.actorId, at: x.now, before, after });
 }

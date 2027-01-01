@@ -20,8 +20,6 @@ export const API = {
   claimSeat: op(z.object({ seatId: id, qrToken: z.string().max(200), minutes: z.number().int().positive().max(1440).optional(), preview: z.boolean().optional() }), visit.claimSeat),
   checkOut: op(z.object({ sessionId: id }), visit.checkOut),
   saveFcmToken: op(z.object({ token: z.string().min(1).max(4096) }), visit.saveFcmToken),
-  createOrder: op(z.object({ purpose, topUpRupees: z.number().optional() }), payments.createOrder),
-  cancelOrder: op(z.object({ paymentId: id }), payments.cancelOrder),
   buyDayPass: op(z.object({}), payments.buyDayPass),
   allocateSeat: op(z.object({ seatId: id, studentId: id.nullable() }), admin.allocateSeat),
   blockSeat: op(z.object({ seatId: id, blocked: z.boolean(), reason }), admin.blockSeat),
@@ -33,8 +31,7 @@ export const API = {
     earnedExpiryDays: whole, minTopUpRupees: whole, flexiblePassCap: whole, openMinute: whole, closeMinute: whole,
   }), admin.updateSettings),
   adjustPoints: op(z.object({ studentId: id, balance: z.enum(['earned', 'bought']), delta: z.number().int(), reason, requestId: id }), admin.adjustPoints),
-  recordCash: op(z.object({ studentId: id, purpose, topUpRupees: z.number().optional(), reason, requestId: id }), payments.recordCash),
-  clearFlag: op(z.object({ auditId: id }), admin.clearFlag),
+  recordPayment: op(z.object({ studentId: id, purpose, topUpRupees: z.number().optional(), method: z.enum(['cash', 'upi']), expectedRupees: whole.optional(), reason, requestId: id }), payments.recordPayment),
   report: op(z.object({ from: time, to: time }), report),
 };
 export type ApiName = keyof typeof API;

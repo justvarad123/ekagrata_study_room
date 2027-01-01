@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Changed on 1 January 2027:** the app takes no online payments. Everything here about Razorpay, orders and webhooks is dropped. An admin records cash and UPI payments instead.
+
 **Goal:** Build a web app that lets reserved students lend their seats, lets flexible students claim them by QR code, and rewards lenders with points without the study room losing money on the reward.
 
 **Architecture:** Browsers read live data from Firestore; every write goes through Cloud Functions that run Firestore transactions. Money and time rules are pure functions in `shared/`, used by both the server and the website. Whether a claim is active is always worked out from its end time, so background jobs only tidy up.

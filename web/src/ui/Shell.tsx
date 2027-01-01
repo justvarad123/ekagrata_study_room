@@ -8,8 +8,8 @@ import { AppProvider, useAction, useApp, useQuery } from '@/lib/hooks';
 import { SignIn, Welcome } from '@/screens/SignIn';
 import { Button, duration } from './kit';
 
-const PUBLIC = ['/pricing', '/contact', '/terms', '/privacy', '/refunds'];
-export const Footer = () => <footer className="foot no-print"><Link href="/pricing">Prices</Link><Link href="/contact">Contact</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refunds">Refunds</Link></footer>;
+const PUBLIC = ['/pricing', '/contact', '/terms', '/privacy'];
+export const Footer = () => <footer className="foot no-print"><Link href="/pricing">Prices</Link><Link href="/contact">Contact</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link></footer>;
 
 /** The public pages open for anyone, signed in or not. */
 export function Shell({ children }: { children: ReactNode }) {
