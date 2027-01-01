@@ -1,13 +1,29 @@
 {
-  "name": "@ekagrata/web", "version": "0.1.0", "private": true,
+  "name": "@ekagrata/web",
+  "version": "0.1.0",
+  "private": true,
   "scripts": {
-    "dev": "next dev", "build": "next build", "start": "next start",
-    "dev:demo": "NEXT_PUBLIC_DEMO=1 next dev", "build:demo": "node demo/build.mjs",
-    "e2e": "playwright test"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "dev:demo": "NEXT_PUBLIC_DEMO=1 next dev",
+    "build:demo": "node demo/build.mjs",
+    "e2e": "playwright test",
+    "e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "dependencies": {
-    "@ekagrata/core": "*", "@fontsource-variable/anek-latin": "^5", "exceljs": "^4.4.0", "firebase": "^13.5.1",
-    "next": "^16.5.3", "qrcode": "^1.5.4", "react": "^19.3.1", "react-dom": "^19.3.1"
+    "@ekagrata/core": "*",
+    "@fontsource-variable/anek-latin": "^5",
+    "exceljs": "^4.4.0",
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
-  "devDependencies": { "@types/qrcode": "^1.5.5", "@types/react": "^19", "@types/react-dom": "^19" }
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
 }

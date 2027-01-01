@@ -102,3 +102,5 @@ a { color: var(--pen); }
 .demo select, .demo button { min-height: 36px; border: 1px solid #8b98bd; border-radius: 6px; background: #fff; padding: .2rem .5rem; }
 .demo-pay { border: 0; border-radius: 10px; padding: 1.4rem; color: var(--ink); max-width: 20rem; }
 .demo-pay p { margin-bottom: 1rem; }
+.confirm { display: grid; gap: .6rem; padding: .8rem; border: 1.5px solid var(--bad); border-radius: 6px; text-align: left; }
+.legal { display: grid; gap: 1rem; } .legal h2 { margin-top: .8rem; } .legal ul { padding-left: 1.2rem; display: grid; gap: .4rem; } .foot { padding: 1.5rem 1rem 6rem; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; justify-content: center; font-size: .9rem; } .shell + .foot, .shell .foot { padding-bottom: 6rem; }

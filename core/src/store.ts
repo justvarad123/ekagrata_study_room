@@ -7,7 +7,8 @@ export interface Tx {
   /** All reads must come before the first write, as in Firestore. */
   set(path: string, data: object): void;
 }
-export interface Store { run<T>(fn: (tx: Tx) => Promise<T>): Promise<T> }
+export interface RunOptions { /** Takes no locks, so long reads never delay a claim. */ readOnly?: boolean }
+export interface Store { run<T>(fn: (tx: Tx) => Promise<T>, o?: RunOptions): Promise<T> }
 export interface WithId { id: string }
 
 /** Loads each document once per transaction and writes the changed ones at the end. */

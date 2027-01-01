@@ -1,4 +1,4 @@
-import type { Op, Query, Store, Tx, WithId } from './store';
+import type { Op, Query, RunOptions, Store, Tx, WithId } from './store';
 const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 const test = (a: any, op: Op, b: any) => {
   if (op === '==') return a === b;
@@ -20,14 +20,14 @@ export class MemoryStore implements Store {
   }
   dump() { return clone([...this.docs]); }
   load(docs: [string, WithId][]) { this.docs = new Map(docs); this.changed(); }
-  async run<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  async run<T>(fn: (tx: Tx) => Promise<T>, o: RunOptions = {}): Promise<T> {
     for (let attempt = 0; attempt < 500; attempt++) {
       const began = this.version, writes = new Map<string, object>();
       const guard = () => { if (writes.size) throw new Error('Transactions must read before they write'); };
       const result = await fn({
         get: async (path) => { guard(); await null; return this.read(path); },
         query: async (q) => { guard(); await null; return this.select(q); },
-        set: (path, data) => { writes.set(path, clone(data)); },
+        set: (path, data) => { if (o.readOnly) throw new Error('This transaction is read-only'); writes.set(path, clone(data)); },
       });
       if (began !== this.version) continue;
       if (writes.size) { for (const [p, d] of writes) this.docs.set(p, d as WithId); this.changed(); }

@@ -5,7 +5,7 @@ import { formatTime, openingWindow, type Release, type Seat, type Session } from
 import { useAction, useApp, useDoc, useQuery } from '@/lib/hooks';
 import { releaseChoices } from '@/lib/seatView';
 import { SeatMap } from '@/ui/SeatMap';
-import { Button, Field, Problem, Sheet } from '@/ui/kit';
+import { Button, ConfirmButton, Field, Problem, Sheet } from '@/ui/kit';
 import { EndVisit, nameOf, useStudents } from './Today';
 
 export function SeatsAdmin() {
@@ -33,10 +33,10 @@ function SeatSheet({ id, onClose, onPrint }: { id: string; onClose: () => void; 
     <p>{seat.ownerId ? `Reserved by ${nameOf(students, seat.ownerId)}.` : 'A regular seat that anyone can take.'}{busyNow ? ` ${nameOf(students, visit.studentId)} is using it until ${formatTime(visit.endsAt)}.` : ''}{seat.blocked ? ' Closed for maintenance.' : ''}</p>
     {busyNow ? <Button kind="danger" onClick={() => end(true)}>End visit</Button> : <Field label="Reserved for" hint={choices.length ? undefined : 'No reserved student is waiting for a seat.'}>{(f) => <div className="btn-row"><select id={f} value={owner ?? seat.ownerId ?? ''} onChange={(e) => setOwner(e.target.value)}><option value="">Nobody (regular seat)</option>{choices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
       {owner !== undefined && owner !== (seat.ownerId ?? '') && <Button busy={busy} onClick={() => act(() => backend.call('allocateSeat', { seatId: id, studentId: owner || null }), owner ? `Seat ${id} is now reserved.` : `Seat ${id} is now a regular seat.`)}>Save</Button>}</div>}</Field>}
-    {current.map((r) => <div className="row" key={r.id}><dt>Lent {formatTime(r.startsAt)} to {formatTime(r.endsAt)}</dt><dd><button type="button" className="linkish" disabled={busy} onClick={() => act(() => backend.call('cancelRelease', { releaseId: r.id }), 'Cancelled. The seat is back with its owner.')}>Cancel</button></dd></div>)}
+    {current.map((r) => <div className="row" key={r.id}><dt>Lent {formatTime(r.startsAt)} to {formatTime(r.endsAt)}</dt><dd><ConfirmButton busy={busy} ask={busyNow && visit?.releaseId === r.id ? `This also ends ${nameOf(students, visit.studentId)}'s visit now.` : 'The seat goes back to its owner.'} yes="Cancel lent time" onConfirm={() => act(() => backend.call('cancelRelease', { releaseId: r.id }), 'Cancelled. The seat is back with its owner.')}>Cancel</ConfirmButton></dd></div>)}
     {seat.ownerId && !busyNow && !current.some((r) => r.startsAt <= now) && now >= w.opensAt && now < w.closesAt && <Field label="Lend for the owner until">{(f) => <div className="btn-row"><select id={f} value={until} onChange={(e) => setUntil(e.target.value)}><option value="">Choose a time</option>{releaseChoices(now, w.closesAt).map((t) => <option key={t} value={t}>{formatTime(t)}</option>)}</select>{until && <Button busy={busy} onClick={() => act(() => backend.call('releaseSeat', { seatId: id, startsAt: 'now', endsAt: Number(until) }), `Seat ${id} is lent.`)}>Lend</Button>}</div>}</Field>}
     {!busyNow && <Field label={seat.blocked ? 'Reason for opening it' : 'Reason for closing it'}>{(f) => <div className="btn-row"><input id={f} maxLength={300} value={reason} onChange={(e) => { setReason(e.target.value); setError(null); }} /><Button kind={seat.blocked ? 'main' : 'danger'} busy={busy} disabled={!reason.trim()} onClick={() => act(() => backend.call('blockSeat', { seatId: id, blocked: !seat.blocked, reason }), seat.blocked ? `Seat ${id} is open again.` : `Seat ${id} is closed.`)}>{seat.blocked ? 'Open seat' : 'Close seat'}</Button></div>}</Field>}
     <Problem text={error} />
-    <div className="btn-row"><Button kind="quiet" onClick={() => onPrint(seat)}>Print QR code</Button><Button kind="quiet" busy={busy} onClick={() => act(() => backend.call('rotateQr', { seatId: id }), 'New code made. Print it now; the old one no longer works.')}>Replace QR code</Button></div>
+    <div className="btn-row"><Button kind="quiet" onClick={() => onPrint(seat)}>Print QR code</Button></div><ConfirmButton busy={busy} ask="The code now on the desk stops working at once." yes="Replace code" onConfirm={() => act(() => backend.call('rotateQr', { seatId: id }), 'New code made. Print it now; the old one no longer works.')}>Replace QR code</ConfirmButton>
   </Sheet>;
 }

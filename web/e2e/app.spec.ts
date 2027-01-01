@@ -112,3 +112,12 @@ test('an admin approves, takes cash, ends a visit and is stopped from unsafe pri
   await expect(page.getByText('The hourly price must be higher than the points an owner earns in an hour.')).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as Excel' }).click()]); expect(file.suggestedFilename()).toBe('ekagrata-report.xlsx');
 });
+test('the public pages open without signing in', async ({ page }) => {
+  for (const p of ['pricing', 'contact', 'terms', 'privacy', 'refunds']) { await page.goto(`/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(page.getByText('Demo. You are')).toHaveCount(0); }
+  await page.goto('/nowhere'); await expect(page.getByRole('heading', { name: 'There is no page here' })).toBeVisible();
+});
+test('replacing a QR code asks first', async ({ page }) => {
+  await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click(); await page.getByRole('navigation').getByRole('link', { name: 'Seats' }).click(); await seat(page, '118').click();
+  await page.getByRole('button', { name: 'Replace QR code' }).click(); await page.getByRole('button', { name: 'Keep it' }).click();
+  await page.getByRole('button', { name: 'Replace QR code' }).click(); await page.getByRole('button', { name: 'Replace code' }).click(); await expect(page.getByText(/^New code made/)).toBeVisible();
+});

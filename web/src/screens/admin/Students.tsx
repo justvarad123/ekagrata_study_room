@@ -17,7 +17,7 @@ export function Students() {
     {s && <StudentSheet s={s} onClose={() => pick(null)} />}</>;
 }
 function StudentSheet({ s, onClose }: { s: Student; onClose: () => void }) {
-  const { backend, toast, settings } = useApp(), { busy, error, run } = useAction();
+  const { backend, toast, settings, now } = useApp(), { busy, error, run } = useAction();
   const [job, setJob] = useState<'cash' | 'points' | 'account'>('cash'), [reason, setReason] = useState(''), [delta, setDelta] = useState(''), [top, setTop] = useState(String(settings?.minTopUpRupees ?? 100));
   const purposes: { value: Purpose; text: string }[] = s.category === 'reserved' ? [{ value: 'reservedPlan', text: 'Reserved month' }] : [{ value: 'flexiblePlan', text: 'Flexible month' }, { value: 'topUp', text: 'Points' }];
   const [purpose, setPurpose] = useState<Purpose>(purposes[0]!.value), [category, setCategory] = useState<Category>(s.category);
@@ -31,6 +31,7 @@ function StudentSheet({ s, onClose }: { s: Student; onClose: () => void }) {
     {job === 'cash' && <><Choices label="Paid for" value={purpose} onChange={setPurpose} options={purposes} />{purpose === 'topUp' && <Field label="Rupees received">{(id) => <input id={id} inputMode="numeric" value={top} onChange={(e) => setTop(e.target.value.replace(/\D/g, ''))} />}</Field>}{purpose === 'reservedPlan' && <p className="lead">Any points this student can use are taken off. The amount to collect shows after you save.</p>}</>}
     {job === 'points' && <Field label="Points to add" hint="Use a minus sign to take points away.">{(id) => <input id={id} value={delta} onChange={(e) => setDelta(e.target.value.replace(/[^\d-]/g, ''))} />}</Field>}
     {job === 'account' && <Choices label="Type" value={category} onChange={setCategory} options={[{ value: 'reserved', text: 'Reserved' }, { value: 'flexible', text: 'Flexible' }]} />}
+    {job === 'account' && category !== s.category && (s.planEndsAt ?? 0) > now && <p className="note">Their paid month carries over to the new type. Collect any price difference in cash.</p>}
     <Field label={job === 'cash' ? 'Receipt number or note' : 'Reason'} hint="Kept in the record.">{(id) => <input id={id} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
     <Problem text={error} />
     {job === 'cash' && <Button busy={busy} disabled={!reason.trim()} onClick={() => act(async () => { const r = await backend.call('recordCash', { studentId: s.id, purpose, reason, requestId: fresh(`cash ${purpose} ${top} ${reason}`), ...(purpose === 'topUp' ? { topUpRupees: Number(top) } : {}) }); return `Recorded. Collect ${rupees(r.amountRupees)}.`; })}>Record payment</Button>}

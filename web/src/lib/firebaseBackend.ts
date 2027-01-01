@@ -1,8 +1,9 @@
 import { AppError, ERROR_TEXT, type ErrorCode } from '@ekagrata/core';
 import { initializeApp } from 'firebase/app';
-import { getAuth, onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut } from 'firebase/auth';
-import { collection, doc, getFirestore, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { connectAuthEmulator, getAuth, onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut } from 'firebase/auth';
+import { collection, connectFirestoreEmulator, doc, getFirestore, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { CallError, type Backend } from './backend';
 
 declare global { interface Window { Razorpay?: new (o: object) => { open(): void } } }
@@ -24,7 +25,14 @@ const loadScript = (src: string) => new Promise<void>((ok, no) => {
 
 export function firebaseBackend(): Backend {
   if (!env.apiKey) throw new Error('Firebase settings are missing. Copy web/.env.example to web/.env.local and fill it in.');
-  const app = initializeApp(env), auth = getAuth(app), db = getFirestore(app, process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID || '(default)'), api = httpsCallable(getFunctions(app, 'asia-south1'), 'api');
+  const app = initializeApp(env), siteKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY;
+  // Proves requests come from this website. Turned on with the matching server setting, ENFORCE_APP_CHECK.
+  if (siteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
+  const functions = getFunctions(app, 'asia-south1'), auth = getAuth(app), db = getFirestore(app, process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID || '(default)'), api = httpsCallable(functions, 'api');
+  if (process.env.NEXT_PUBLIC_EMULATORS === '1') {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); auth.settings.appVerificationDisabledForTesting = true;
+    connectFirestoreEmulator(db, '127.0.0.1', 8080); connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+  }
   const self: Backend = {
     now: () => Date.now(),
     watchMe: (cb) => onIdTokenChanged(auth, async (u) => cb(u ? { uid: u.uid, phone: u.phoneNumber ?? '', isAdmin: (await u.getIdTokenResult()).claims.admin === true } : null)),

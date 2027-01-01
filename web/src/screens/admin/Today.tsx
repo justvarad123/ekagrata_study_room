@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { DAY, formatDate, formatTime, istDate, type Attendance, type AuditEntry, type Release, type Session, type Student } from '@ekagrata/core';
-import { useAction, useApp, useQuery } from '@/lib/hooks';
+import { DAY, formatDate, formatTime, istDate, type Admin, type Attendance, type AuditEntry, type Release, type Session, type Student } from '@ekagrata/core';
+import { useAction, useApp, useDoc, useQuery } from '@/lib/hooks';
 import { openSeatFree, seatView } from '@/lib/seatView';
 import { useSeats } from '@/ui/SeatMap';
 import { Button, Empty, Field, Problem, Sheet } from '@/ui/kit';
@@ -32,8 +32,15 @@ export function Today() {
     <section className="stack"><h2>In a seat now</h2>{running.length ? <div className="scroll"><table><thead><tr><th>Seat</th><th>Student</th><th>Until</th><th><span hidden>Action</span></th></tr></thead><tbody>
       {running.map((s) => <tr key={s.id}><td><b>{s.seatId}</b></td><td>{nameOf(students, s.studentId)}{s.releaseId && <><br /><small>Lent by {nameOf(students, lent.find((r) => r.id === s.releaseId)?.ownerId ?? null)}</small></>}</td><td>{formatTime(s.endsAt)}</td><td className="num"><button type="button" className="linkish" onClick={() => end(s)}>End visit</button></td></tr>)}</tbody></table></div> : <Empty>Nobody has claimed a seat. Reserved students in their own seats are counted under Here today.</Empty>}</section>
     {ending5.length > 0 && <section className="stack"><h2>Plans ending</h2><dl>{ending5.map((s) => <div className="row" key={s.id}><dt>{s.name}{s.seatId ? `, seat ${s.seatId}` : ''}</dt><dd>{s.planEndsAt! < now ? 'Ended' : 'Ends'} {formatDate(s.planEndsAt!)}</dd></div>)}</dl><Link href="/admin/students">Record a cash payment</Link></section>}
+    <Alerts />
     {ending && <EndVisit s={ending} name={nameOf(students, ending.studentId)} onClose={() => end(null)} />}
   </>;
+}
+function Alerts() {
+  const { backend, me, toast } = useApp(), { busy, error, run, setError } = useAction(), admin = useDoc<Admin>(backend, `admins/${me!.uid}`);
+  if (admin === undefined || admin?.fcmTokens.length) return null;
+  return <section className="stack"><h2>Alerts</h2><p className="lead">Get a message on this phone when someone does not check out on time. On an iPhone, add this site to your Home Screen first.</p><Problem text={error} />
+    <Button kind="quiet" busy={busy} onClick={() => run(async () => { if (await backend.enableReminders()) toast('Alerts are on for this phone.'); else setError('This phone did not allow alerts. Late seats still show on this page.'); })}>Turn on alerts</Button></section>;
 }
 function Flag({ f, name }: { f: AuditEntry; name: string }) {
   const { backend } = useApp(), { busy, error, run } = useAction(), a = f.after as { points?: number; got?: number };

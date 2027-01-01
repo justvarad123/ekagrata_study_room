@@ -55,7 +55,7 @@ function context(actorId: string, isAdmin: boolean, phone = ''): Ctx {
 const system = () => context('system', true);
 
 /** The one door for browsers. Every change is checked in `core` before it is saved. */
-export const api = onCall({ secrets: [RAZORPAY_KEY_SECRET] }, async (req) => {
+export const api = onCall({ secrets: [RAZORPAY_KEY_SECRET], enforceAppCheck: process.env.ENFORCE_APP_CHECK === 'true' }, async (req) => {
   const phone = req.auth?.token.phone_number;
   if (!req.auth || !phone) throw new HttpsError('unauthenticated', 'Please sign in.');
   const { name, input } = (req.data ?? {}) as { name?: unknown; input?: unknown };

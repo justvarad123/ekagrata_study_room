@@ -8,7 +8,15 @@ import { AppProvider, useAction, useApp, useQuery } from '@/lib/hooks';
 import { SignIn, Welcome } from '@/screens/SignIn';
 import { Button, duration } from './kit';
 
+const PUBLIC = ['/pricing', '/contact', '/terms', '/privacy', '/refunds'];
+export const Footer = () => <footer className="foot no-print"><Link href="/pricing">Prices</Link><Link href="/contact">Contact</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refunds">Refunds</Link></footer>;
+
+/** The public pages open for anyone, signed in or not. */
 export function Shell({ children }: { children: ReactNode }) {
+  if (!PUBLIC.includes(usePathname())) return <AppShell>{children}</AppShell>;
+  return <div className="shell"><div className="top"><Link href="/" className="brand">Ekagrata</Link><Link href="/">Open the app</Link></div><div><main className="page legal">{children}</main><Footer /></div></div>;
+}
+function AppShell({ children }: { children: ReactNode }) {
   const [backend, setBackend] = useState<Backend | null>(null), [failed, setFailed] = useState('');
   useEffect(() => {
     const load = process.env.NEXT_PUBLIC_DEMO === '1' ? import('@/lib/demoBackend').then((m) => m.demoBackend()) : import('@/lib/firebaseBackend').then((m) => m.firebaseBackend());
@@ -16,7 +24,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   if (failed) return <main className="page"><h1>The site is not set up yet</h1><p>{failed}</p></main>;
   if (!backend) return <main className="page"><p className="loading">Loading…</p></main>;
-  return <AppProvider backend={backend}>{(state) => (state === 'loading' ? <main className="page"><p className="loading">Loading…</p></main> : state === 'signedOut' ? <SignIn /> : <Inside>{children}</Inside>)}</AppProvider>;
+  return <AppProvider backend={backend}>{(state) => (state === 'loading' ? <main className="page"><p className="loading">Loading…</p></main> : state === 'signedOut' ? <><SignIn /><Footer /></> : <Inside>{children}</Inside>)}</AppProvider>;
 }
 function Inside({ children }: { children: ReactNode }) {
   const { me, student, backend } = useApp(), path = usePathname();
@@ -41,6 +49,7 @@ function Inside({ children }: { children: ReactNode }) {
           {!admin && student?.status === 'suspended' && <p className="problem">Your account is suspended. Please speak to the study room.</p>}
           {children}
         </main>}
+      {!admin && <Footer />}
     </div>
   </div>;
 }

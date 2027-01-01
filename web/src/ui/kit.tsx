@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { MINUTE } from '@ekagrata/core';
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 export const points = (n: number) => `${n.toLocaleString('en-IN')} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
@@ -9,6 +9,12 @@ export function duration(ms: number) {
 }
 export function Button({ kind = 'main', busy, children, ...p }: { kind?: 'main' | 'quiet' | 'danger'; busy?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...p} className={`btn ${kind}`} disabled={p.disabled || busy} aria-busy={busy || undefined}>{children}</button>;
+}
+/** A button for something that cannot be undone: the first tap asks, the second does it. */
+export function ConfirmButton({ ask, yes, onConfirm, children, kind = 'quiet', busy }: { ask: string; yes: string; onConfirm: () => void; children: ReactNode; kind?: 'quiet' | 'danger'; busy?: boolean }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button kind={kind} busy={busy} onClick={() => setAsking(true)}>{children}</Button>;
+  return <div className="confirm" role="group" aria-label={ask}><p>{ask}</p><div className="btn-row"><Button kind="danger" busy={busy} onClick={() => { setAsking(false); onConfirm(); }}>{yes}</Button><Button kind="quiet" autoFocus onClick={() => setAsking(false)}>Keep it</Button></div></div>;
 }
 export const Problem = ({ text }: { text: string | null | undefined }) => (text ? <p className="problem" role="alert">{text}</p> : null);
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {

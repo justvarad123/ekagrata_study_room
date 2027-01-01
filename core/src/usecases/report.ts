@@ -25,6 +25,6 @@ export async function report(ctx: Ctx, i: { from: number; to: number }) {
       attendance: seen.sort((a, b) => a.firstAt - b.firstAt).map((a) => ({ date: a.date, name: names.get(a.studentId) ?? '', seatId: a.seatId, firstAt: a.firstAt })),
       payments: payments.sort((a, b) => a.paidAt! - b.paidAt!).map((p) => ({ paidAt: p.paidAt!, name: names.get(p.studentId) ?? '', purpose: p.purpose, amountRupees: p.amountRupees, discountPoints: p.discountPoints, method: p.method })),
     };
-  });
+  }, false, true);
 }
 export type Report = Awaited<ReturnType<typeof report>>;

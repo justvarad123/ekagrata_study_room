@@ -153,9 +153,9 @@ export function saveFcmToken(ctx: Ctx, i: { token: string }): Promise<void> {
     if (ctx.isAdmin) {
       const a = (await x.u.get<Admin>('admins', ctx.actorId)) ?? x.u.add<Admin>('admins', { id: ctx.actorId, fcmTokens: [] });
       a.fcmTokens = [...new Set([...a.fcmTokens, i.token])].slice(-5);
-      return;
     }
     const s = await x.u.get<Student>('students', ctx.actorId);
+    if (!s && ctx.isAdmin) return;
     if (!s) throw new AppError('NOT_ALLOWED');
     s.fcmTokens = [...new Set([...s.fcmTokens, i.token])].slice(-5);
   });
