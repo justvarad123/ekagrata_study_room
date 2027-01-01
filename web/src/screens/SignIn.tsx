@@ -7,8 +7,7 @@ import { Button, Choices, Field, Problem } from '@/ui/kit';
 export function SignIn() {
   const { backend } = useApp(), { busy, error, run } = useAction();
   return <main className="gate">
-    {/* Every desk in the room, and the one you came for. */}
-    <div className="gate-room" aria-hidden>{Array.from({ length: 150 }, (_, i) => <i key={i} className={i === 67 ? 'lit' : undefined} />)}</div>
+    <img className="gate-mark" src="/img/emblem.webp" alt="" width={520} height={511} />
     <div className="gate-in"><h1>Ekagrata Study Room</h1>
     <p>See which seats are free, take one, or lend yours while you are away.</p>
     <div className="stack"><Problem text={error} /><Button busy={busy} onClick={() => run(() => backend.signIn())}>Continue with Google</Button>
@@ -17,8 +16,8 @@ export function SignIn() {
 }
 export function Welcome() {
   const { backend, settings, me } = useApp(), { busy, error, run, setError } = useAction(), [name, setName] = useState(''), [phone, setPhone] = useState(''), [category, setCategory] = useState<Category>('flexible');
-  if (!settings) return <main className="page narrow"><h1>Not open yet</h1><p className="lead">The study room is still being set up. Please come back later.</p><p>Signed in as {me?.email}.</p><Button kind="quiet" onClick={() => backend.signOut()}>Use another account</Button></main>;
-  return <main className="page narrow"><h1>Join the study room</h1>
+  if (!settings) return <main className="page narrow night"><h1>Not open yet</h1><p className="lead">The study room is still being set up. Please come back later.</p><p>Signed in as {me?.email}.</p><Button kind="quiet" onClick={() => backend.signOut()}>Use another account</Button></main>;
+  return <main className="page narrow night"><h1>Join the study room</h1>
     <form className="panel stack" onSubmit={(e) => { e.preventDefault(); if (!/^[6-9]\d{9}$/.test(phone)) return setError('Enter a 10-digit Indian mobile number.'); void run(() => backend.call('saveProfile', { name, phone, category })); }}>
       <Field label="Your full name">{(id) => <input id={id} autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label="Mobile number" hint="So the study room can reach you.">{(id) => <input id={id} type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />}</Field>

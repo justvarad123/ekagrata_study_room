@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { PublicSeat, SeatMap as Map_ } from '@ekagrata/core';
 import { useApp, useDoc } from '@/lib/hooks';
 import { openSeatFree, seatView, STATUS_LABEL, type SeatStatus } from '@/lib/seatView';
@@ -10,13 +10,16 @@ export function useSeats(): PublicSeat[] | undefined {
   return useMemo(() => (map ? Object.values(map.seats).sort((a, b) => a.id.localeCompare(b.id)) : undefined), [map]);
 }
 const ORDER: SeatStatus[] = ['free', 'lent', 'busy', 'reserved', 'blocked'], ACROSS = 10;
+/** The room is set out once a visit, not each time someone comes back to the map. */
+let setOut = false;
 /** Above this many, the seats to take are easy to see on the map itself. */
 const LIST_AT_MOST = 12;
 
 /** The whole room as desks, ten to a line. On a wide screen the introduction and the key stand beside it. */
 export function SeatMap({ onPick, mine, intro, list, closed }: { onPick: (s: PublicSeat) => void; mine?: string | null; intro: ReactNode; /** List the seats to take. */ list?: boolean; /** After hours nothing is on offer. */ closed?: boolean }) {
   const { now } = useApp(), seats = useSeats(), room = useRef<HTMLDivElement>(null);
-  const [only, setOnly] = useState<SeatStatus | null>(null), [find, setFind] = useState(''), [at, setAt] = useState(0);
+  const [only, setOnly] = useState<SeatStatus | null>(null), [find, setFind] = useState(''), [at, setAt] = useState(0), [arrive] = useState(() => !setOut), loaded = !!seats;
+  useEffect(() => { if (loaded) setOut = true; }, [loaded]);
   const minute = Math.floor(now / 5000);
   const views = useMemo(() => {
     const regular = openSeatFree(seats ?? [], now);
@@ -46,12 +49,12 @@ export function SeatMap({ onPick, mine, intro, list, closed }: { onPick: (s: Pub
       <div className="find"><Icon name="find" /><input inputMode="numeric" maxLength={3} placeholder="Find a seat number" aria-label="Find a seat by number" value={find} onChange={(e) => setFind(e.target.value.replace(/\D/g, ''))} /></div>
       {wanted && !views.some((v) => v.s.id === wanted) && <p className="empty">There is no seat {wanted}. Seats run from 001 to 150.</p>}
     </div>
-    <div className="register" ref={room} role="group" aria-label="All seats. Use the arrow keys to move between them." data-closed={closed ? '' : undefined} onKeyDown={move}>
+    <div className="register" ref={room} role="group" aria-label="All seats. Use the arrow keys to move between them." data-closed={closed ? '' : undefined} data-arrive={arrive ? '' : undefined} onKeyDown={move}>
       {[...sections].map(([name, desks]) => <div key={name} className="section">
         <span className="section-name" aria-hidden>{name}</span>
         <div className="desks">{desks.map(({ v: { s, status, detail, claimable }, i }) => {
           const faded = (only && !closed && status !== only) || (wanted && s.id !== wanted);
-          return <button key={s.id} type="button" className={`seat ${status}`} tabIndex={i === at ? 0 : -1} onFocus={() => setAt(i)} data-waiting={status === 'lent' && !claimable ? '' : undefined} data-faded={faded ? '' : undefined} data-mine={mine === s.id ? '' : undefined}
+          return <button key={s.id} type="button" className={`seat ${status}`} style={arrive ? { '--row': Math.floor(i / ACROSS), '--col': i % ACROSS } as CSSProperties : undefined} tabIndex={i === at ? 0 : -1} onFocus={() => setAt(i)} data-waiting={status === 'lent' && !claimable ? '' : undefined} data-faded={faded ? '' : undefined} data-mine={mine === s.id ? '' : undefined}
             aria-label={`Seat ${s.id}, ${mine === s.id ? 'your seat, ' : ''}${closed ? 'the study room is closed.' : `${STATUS_LABEL[status]}. ${detail}`}`} onClick={() => onPick(s)}>{s.id}</button>;
         })}</div>
       </div>)}

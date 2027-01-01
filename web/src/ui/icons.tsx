@@ -10,5 +10,5 @@ const PATHS = {
 } as const;
 export type IconName = keyof typeof PATHS;
 export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
-/** The sign of the app: one desk, lit. */
-export const Mark = () => <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" /><rect x="8" y="7" width="16" height="12" rx="2.5" /><rect x="12" y="21" width="8" height="4" rx="1.5" /></svg>;
+/** The study room's own emblem. It is drawn for dark backgrounds. */
+export const Mark = () => <img className="brand-mark" src="/img/emblem-small.webp" alt="" width={44} height={43} />;

@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { Home } from '@/screens/Home';
 import { formatTime, MINUTE, type Session } from '@ekagrata/core';
 import type { Backend } from '@/lib/backend';
 import { AppProvider, useAction, useApp, useQuery } from '@/lib/hooks';
@@ -9,23 +10,38 @@ import { SignIn, Welcome } from '@/screens/SignIn';
 import { Icon, Mark, type IconName } from './icons';
 import { Button, duration } from './kit';
 
-const PUBLIC = ['/pricing', '/contact', '/terms', '/privacy'];
-export const Footer = () => <footer className="foot no-print"><Link href="/pricing">Prices</Link><Link href="/contact">Contact</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link></footer>;
+const PUBLIC = ['/pricing', '/rules', '/contact', '/terms', '/privacy'];
+export const Footer = () => <footer className="foot no-print"><Link href="/pricing">Prices</Link><Link href="/rules">Rules</Link><Link href="/contact">Contact</Link><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link></footer>;
 
 /** The public pages open for anyone, signed in or not. */
 export function Shell({ children }: { children: ReactNode }) {
   if (!PUBLIC.includes(usePathname())) return <AppShell>{children}</AppShell>;
-  return <div className="shell"><header className="top"><Link href="/" className="brand"><Mark />Ekagrata</Link><div className="account"><Link href="/">Open the app</Link></div></header><div><main className="page legal">{children}</main><Footer /></div></div>;
+  return <div className="shell night"><header className="top"><Link href="/" className="brand"><Mark />Ekagrata</Link><div className="account"><Link href="/">Open the app</Link></div></header><div><main className="page legal">{children}</main><Footer /></div></div>;
 }
 function AppShell({ children }: { children: ReactNode }) {
-  const [backend, setBackend] = useState<Backend | null>(null), [failed, setFailed] = useState('');
+  const [backend, setBackend] = useState<Backend | null>(null), [failed, setFailed] = useState(''), [who, setWho] = useState<Who>('loading'), home = usePathname() === '/';
   useEffect(() => {
     const load = process.env.NEXT_PUBLIC_DEMO === '1' ? import('@/lib/demoBackend').then((m) => m.demoBackend()) : import('@/lib/firebaseBackend').then((m) => m.firebaseBackend());
     load.then(setBackend, (e: Error) => setFailed(e.message));
   }, []);
   if (failed) return <main className="page"><h1>The site is not set up yet</h1><p>{failed}</p></main>;
-  if (!backend) return <main className="page"><p className="loading">Loading…</p></main>;
-  return <AppProvider backend={backend}>{(state) => (state === 'loading' ? <main className="page"><p className="loading">Loading…</p></main> : state === 'signedOut' ? <div className="gate-page"><SignIn /><Footer /></div> : <Inside>{children}</Inside>)}</AppProvider>;
+  // The home page does not wait for the account to load, and stays in place while it does.
+  return <>
+    {home && who !== 'ready' && <div className="front-door night"><Home backend={backend} /><Footer /></div>}
+    {!backend && <Loading home={home} />}
+    {backend && <AppProvider backend={backend}>{(state) => <><Report state={state} to={setWho} />{state === 'loading' ? <Loading home={home} /> : state === 'ready' ? <Inside>{children}</Inside> : !home && <div className="gate-page night"><SignIn /><Footer /></div>}</>}</AppProvider>}
+  </>;
+}
+type Who = 'loading' | 'signedOut' | 'ready';
+const Loading = ({ home }: { home: boolean }) => <div className={`opening night${home ? ' known-only' : ''}`} role="status"><img src="/img/emblem-small.webp" alt="" width={88} height={87} /><span>Loading…</span></div>;
+function Report({ state, to }: { state: Who; to: (s: Who) => void }) {
+  useLayoutEffect(() => {
+    to(state);
+    if (state === 'loading') return;
+    const known = state === 'ready'; document.documentElement.classList.toggle('known', known);
+    try { if (known) localStorage.setItem('known', '1'); else localStorage.removeItem('known'); } catch { /* Private windows may refuse. */ }
+  }, [state, to]);
+  return null;
 }
 type Tab = [href: string, text: string, icon: IconName];
 function Inside({ children }: { children: ReactNode }) {
@@ -35,7 +51,7 @@ function Inside({ children }: { children: ReactNode }) {
   const seats: Tab = ['/', 'Seats', 'seats'], plan: Tab = ['/plan', 'Plan and points', 'plan'];
   const tabs: Tab[] = admin ? [['/admin', 'Today', 'today'], ['/admin/seats', 'Seats', 'seats'], ['/admin/students', 'Students', 'students'], ['/admin/money', 'Money', 'money']]
     : student?.category === 'reserved' ? [seats, ['/my-seat', 'My seat', 'chair'], plan] : [seats, plan];
-  return <div className="shell">
+  return <div className={admin ? 'shell' : 'shell night'}>
     <header>
       <div className="top">
         <Link href="/" className="brand"><Mark />Ekagrata</Link>

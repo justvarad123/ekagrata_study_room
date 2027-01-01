@@ -1,9 +1,9 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Query, Session, Settings, Student } from '@ekagrata/core';
 import type { Backend, Me } from './backend';
 
-interface App { backend: Backend; me: Me | null; student: Student | null | undefined; settings: Settings | null; now: number; visit: Session | null; toast(text: string): void }
+interface App { backend: Backend; me: Me | null; student: Student | null | undefined; settings: Settings | null; now: number; visit: Session | null; /** `glad` marks a happy moment, such as getting a seat. */ toast(text: string, glad?: boolean): void }
 const Ctx = createContext<App | null>(null);
 export const useApp = () => { const a = useContext(Ctx); if (!a) throw new Error('Outside the app'); return a; };
 
@@ -30,14 +30,15 @@ export function useAction() {
   return { busy, error, run, setError };
 }
 export function AppProvider({ backend, children }: { backend: Backend; children: (state: 'loading' | 'signedOut' | 'ready') => ReactNode }) {
-  const [me, setMe] = useState<Me | null | undefined>(undefined), [now, setNow] = useState(() => backend.now()), [message, setMessage] = useState('');
+  const [me, setMe] = useState<Me | null | undefined>(undefined), [now, setNow] = useState(() => backend.now()), [message, setMessage] = useState(''), [glad, setGlad] = useState(0);
+  const toast = useCallback((text: string, happy?: boolean) => { setMessage(text); if (happy) setGlad((n) => n + 1); }, []);
   useEffect(() => backend.watchMe(setMe), [backend]);
   useEffect(() => { const t = setInterval(() => setNow(backend.now()), 1000); return () => clearInterval(t); }, [backend]);
   useEffect(() => { if (!message) return; const t = setTimeout(() => setMessage(''), 6000); return () => clearTimeout(t); }, [message]);
   const student = useDoc<Student>(backend, me ? `students/${me.uid}` : null);
   const settings = useDoc<Settings>(backend, me ? 'settings/current' : null);
   const visit = useDoc<Session>(backend, student?.activeSessionId ? `sessions/${student.activeSessionId}` : null);
-  const value = useMemo<App>(() => ({ backend, me: me ?? null, student, settings: settings ?? null, now, visit: visit?.status === 'active' ? visit : null, toast: setMessage }), [backend, me, student, settings, now, visit]);
+  const value = useMemo<App>(() => ({ backend, me: me ?? null, student, settings: settings ?? null, now, visit: visit?.status === 'active' ? visit : null, toast }), [toast, backend, me, student, settings, now, visit]);
   const state = me === undefined || (me && (student === undefined || settings === undefined)) ? 'loading' : me ? 'ready' : 'signedOut';
-  return <Ctx.Provider value={value}>{children(state)}<div className="toast" role="status" data-on={message ? '' : undefined}>{message}</div></Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children(state)}<div className="toast" role="status" data-on={message ? '' : undefined}>{message}</div>{glad > 0 && <div key={glad} className="confetti" aria-hidden>{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--x': `${Math.round(Math.cos(i * 2.4) * (90 + (i * 37) % 190))}px`, '--y': `${-120 - (i * 53) % 240}px`, '--turn': `${(i * 97) % 540}deg`, '--wait': `${(i % 7) * 18}ms` } as CSSProperties} />)}</div>}</Ctx.Provider>;
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { DAY, formatDate, formatTime, HOUR, openingWindow, type SeatMap, type Release } from '@ekagrata/core';
 import { useAction, useApp, useDoc, useQuery } from '@/lib/hooks';
 import { releaseChoices, seatView } from '@/lib/seatView';
+import { Cubicle } from '@/ui/Cubicle';
 import { Button, Choices, Empty, Field, points, Problem } from '@/ui/kit';
 
 export function MySeat() {
@@ -16,7 +17,7 @@ export function MySeat() {
   const inUse = seat.busyUntil > now;
   const state = inUse ? `Someone is using it. It is yours again at ${formatTime(seat.busyUntil)}.` : v.status === 'lent' ? `Lent until ${formatTime(seat.releaseEndsAt!)}. Nobody has taken it yet.` : 'Kept for you.';
   return <div className="split"><div className="panel stack">
-    <div className="bigseat"><strong className={v.status === 'lent' || inUse ? 'lent' : ''}>{seat.id}</strong><div><h1>Your seat</h1><p className="lead">{state}</p></div></div>
+    <div className="bigdesk"><Cubicle status={inUse ? 'busy' : v.status === 'lent' ? 'lent' : 'mine'} label={seat.id} /><div><h1>Your seat is {seat.id}</h1><p className="lead">{state}</p></div></div>
     {inUse && <p className="note">Back early? You can use any regular free seat until then. Scan the code on its desk.</p>}
     {(student.planEndsAt ?? 0) <= now ? <p className="problem">Your plan has ended. Renew it under Plan and points to lend your seat.</p> : <Lend />}
     </div><section className="stack"><h2>Lent times</h2>

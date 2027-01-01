@@ -101,7 +101,7 @@ test('an admin approves, takes a payment, ends a visit and is stopped from unsaf
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as Excel' }).click()]); expect(file.suggestedFilename()).toBe('ekagrata-report.xlsx');
 });
 test('the public pages open without signing in', async ({ page }) => {
-  for (const p of ['pricing', 'contact', 'terms', 'privacy']) { await page.goto(`/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(page.getByText('Demo. You are')).toHaveCount(0); }
+  for (const p of ['pricing', 'rules', 'contact', 'terms', 'privacy']) { await page.goto(`/${p}`); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await expect(page.getByText('Demo. You are')).toHaveCount(0); }
   await page.goto('/nowhere'); await expect(page.getByRole('heading', { name: 'There is no page here' })).toBeVisible();
 });
 test('replacing a QR code asks first', async ({ page }) => {
@@ -147,4 +147,25 @@ test('on a laptop the whole room fits beside its key', async ({ page }) => {
 test('a phone shows every screen without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 }); await be(page, 'owner'); await page.getByRole('link', { name: 'Admin' }).click();
   for (const name of ['Today', 'Seats', 'Students', 'Money']) { await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click(); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0); }
+});
+test('the home page shows the room, lets a visitor try a seat, and signs them in', async ({ page }) => {
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'एकाग्रता Study Room' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /93590 32001/ })).toHaveAttribute('href', 'tel:+919359032001');
+  const desk = page.getByRole('button', { name: 'Desk 07, free' }); await desk.scrollIntoViewIfNeeded(); await desk.click();
+  await expect(page.getByText(/^Desk 07 is free\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Desk 03, in use' }).press('Enter'); await expect(page.getByText(/^Someone is studying at desk 03\./)).toBeVisible();
+  for (const img of await page.locator('.home img').all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Continue with Google' }).click(); await expect(page.getByRole('heading', { level: 1 })).toContainText('you can take now');
+});
+test('choosing a seat shows its desk, and taking it celebrates', async ({ page }) => {
+  await seat(page, '118').click(); await expect(page.getByRole('dialog').locator('.cubicle[data-status=free]')).toContainText('118');
+  await page.getByRole('link', { name: 'Scan the code (demo)' }).click(); await page.getByRole('button', { name: 'Take seat 118' }).click();
+  await expect(page.locator('.confetti')).toHaveCount(1); await expect(page.getByText('Seat 118 is yours until 8:00 PM.')).toBeVisible();
+});
+test('with less motion asked for, everything is in place at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.getByRole('button', { name: 'Sign out' }).click();
+  for (const part of await page.locator('.story .cu-part').all()) expect(await part.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+  expect(await page.locator('.iso-desk').first().evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
 });

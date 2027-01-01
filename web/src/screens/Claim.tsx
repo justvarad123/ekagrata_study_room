@@ -4,6 +4,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { formatTime, istDate, type ClaimResult, type ErrorCode } from '@ekagrata/core';
 import { CallError } from '@/lib/backend';
 import { useAction, useApp } from '@/lib/hooks';
+import { Cubicle } from '@/ui/Cubicle';
 import { Button, Choices, duration, points, Problem } from '@/ui/kit';
 
 const HOURS = [30, 60, 90, 120, 180, 240];
@@ -25,10 +26,10 @@ export function Claim() {
     const r = await backend.call('claimSeat', { seatId, qrToken, ...(hourly ? { minutes } : {}) }).catch((e: CallError) => {
       throw mine && typeof e.data?.endsAt === 'number' ? new Error(`Someone is using your seat until ${formatTime(e.data.endsAt)}. Until then you can use any regular free seat: scan the code on its desk.`) : e;
     });
-    toast(r.kind === 'attendance' ? 'Welcome back. Your seat is yours.' : `Seat ${seatId} is yours until ${formatTime(r.endsAt)}.`);
+    toast(r.kind === 'attendance' ? 'Welcome back. Your seat is yours.' : `Seat ${seatId} is yours until ${formatTime(r.endsAt)}.`, true);
     router.push('/');
   });
-  const big = <div className="bigseat"><strong className="lent">{seatId}</strong><h1>{here ? 'You are sitting here' : mine ? 'This is your seat' : refusal ? 'You cannot take this seat now' : 'Take this seat?'}</h1></div>;
+  const big = <div className="bigdesk"><Cubicle status={mine ? 'mine' : refusal ? 'blocked' : 'free'} label={seatId} /><h1>{here ? 'You are sitting here' : mine ? 'This is your seat' : refusal ? 'You cannot take this seat now' : 'Take this seat?'}</h1></div>;
   if (!student) return <div className="panel stack roomy claim">{big}<p>Admins do not take seats.</p></div>;
   if (here) return <div className="panel stack roomy claim">{big}<p className="lead">Check out at the top of the page when you leave.</p></div>;
   if (mine) return <div className="panel stack roomy claim">{big}<p className="lead">Mark that you are here. If you lent the seat and nobody took it, it is kept for you again.</p><Problem text={go.error} /><Button busy={go.busy} onClick={claim}>I am here</Button></div>;
