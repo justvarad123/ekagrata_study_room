@@ -22,6 +22,7 @@ npm run build:demo -w web    # the same demo as one file, web/demo/dist/index.ht
 npm test                     # rules, in memory
 npm run test:emulator        # the same tests and the security rules on the Firestore emulator (needs Java 25)
 npm run e2e -w web           # the screens, in a browser
+npm run test:live            # real website, server, database and rules on the Firebase emulators (needs Java 25)
 ```
 
 GitHub Actions runs all of them on every push.

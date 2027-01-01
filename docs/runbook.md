@@ -1,31 +1,34 @@
 # Runbook
 
-## Set up a project (do this once for staging, then again for production)
+## Go live
 
-1. **Firebase:** create a project, move it to the Blaze plan and set a budget alert. Create a Firestore database in `asia-south1`.
-2. **Sign-in:** under Authentication, turn on Phone. Under Settings > SMS region policy, allow only India.
-3. **Website keys:** add a web app in Project settings. Copy `web/.env.example` to `web/.env.production` and fill it in.
-4. **Razorpay:** start with test mode keys. Set them for the server:
+Do this once for a test copy (Razorpay test mode), then again in a second project for the real site. You can run every command in [Google Cloud Shell](https://shell.cloud.google.com), with nothing installed on your computer.
+
+1. **Firebase project:** create it at https://console.firebase.google.com, move it to the Blaze plan, and set a budget alert.
+2. **Sign-in:** Authentication > Sign-in method > turn on Phone. Then Settings > SMS region policy > allow only India.
+3. **Web app:** Project settings > Your apps > add a web app, and keep the values it shows. Under Cloud Messaging > Web Push certificates, generate a key pair.
+4. **Razorpay:** copy the key ID and key secret (test mode first). Make up a long random webhook secret.
+5. **In Cloud Shell:**
    ```bash
-   npx firebase login
-   npx firebase functions:secrets:set RAZORPAY_KEY_SECRET --project PROJECT
-   npx firebase functions:secrets:set RAZORPAY_WEBHOOK_SECRET --project PROJECT
-   npm run build -w functions
-   npx firebase deploy --only firestore,functions --project PROJECT
+   git clone https://github.com/justvarad123/ekagrata_study_room && cd ekagrata_study_room
+   npx firebase login --no-localhost
+   ./scripts/setup.sh PROJECT_ID
    ```
-   Before the deploy, put `RAZORPAY_KEY_ID=your key ID` in `functions/.env.PROJECT`.
-5. **Razorpay webhook:** in the Razorpay dashboard, add the address of the `razorpayWebhook` function shown after the deploy. Use the same webhook secret and choose the event `order.paid`. Without this, payments are taken but plans never start.
-6. **Seats:** `gcloud auth application-default login`, then `GOOGLE_CLOUD_PROJECT=PROJECT npm run seed`.
-7. **Website:**
-   ```bash
-   gcloud artifacts repositories create web --repository-format=docker --location=asia-south1 --project PROJECT
-   gcloud builds submit --project PROJECT
-   gcloud run deploy web --image asia-south1-docker.pkg.dev/PROJECT/web/site:BUILD_ID --region asia-south1 --allow-unauthenticated --project PROJECT
-   ```
-8. Add the Cloud Run address under Authorised domains in Firebase Authentication. If step 6 complains about a quota project, run `gcloud auth application-default set-quota-project PROJECT`.
-9. **First admin:** sign in to the site once, then run `GOOGLE_CLOUD_PROJECT=PROJECT npm run make-admin -- +91XXXXXXXXXX`. Sign out and in again.
-10. In Admin > Money, set opening hours and how many flexible months you will sell. It starts at 0, which sells none.
-11. Turn on daily backups: `gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=7d --project PROJECT`
+   It asks for the two Razorpay secrets and keeps them in Google Secret Manager.
+6. **Fill in** `web/.env.production` and `functions/.env.PROJECT_ID`. Git ignores both files.
+7. **Business details:** fill in `web/src/lib/business.ts`. The deploy refuses a live Razorpay key until it is complete.
+8. **Deploy:** `./scripts/deploy.sh PROJECT_ID`. It runs the tests first and ends with the website and webhook addresses.
+9. **Authorised domain:** add the website's address under Firebase Authentication > Settings > Authorised domains. Sign-in fails without it.
+10. **Razorpay webhook:** add the webhook address in the Razorpay dashboard, with the same webhook secret and the event `order.paid`. Without it, payments are taken but plans never start.
+11. **First admin:** sign in on the website once, run `GOOGLE_CLOUD_PROJECT=PROJECT_ID npm run make-admin -- +91XXXXXXXXXX`, then sign out and in again.
+12. **Admin > Money:** set the opening hours and how many flexible months to sell. It starts at 0.
+13. **Alerts:** in Google Cloud > Monitoring, add an uptime check on `/contact` and an alert on Cloud Functions errors.
+
+To put a later change live, run `git pull` and step 8 again. If you change prices in the app, also change the defaults in `core/src/points.ts`, which the public price page shows.
+
+**App Check (after opening):** register the site with reCAPTCHA Enterprise in Firebase App Check and set `NEXT_PUBLIC_APP_CHECK_KEY`. When the App Check page shows verified requests, set `ENFORCE_APP_CHECK=true` and deploy again.
+
+If `gcloud builds submit` is refused, give the project's Compute Engine service account the Cloud Build Service Account role.
 
 ## Before opening to students
 
@@ -43,7 +46,7 @@
 | Payment taken but the plan did not start | Check the webhook in the Razorpay dashboard and resend it. Resending is safe: each payment counts once |
 | Refund | Refund in the Razorpay dashboard. Then take back any points under Admin > Students. Plan dates cannot be shortened in the app yet |
 | "Payments to check" on Admin > Today | Each line says what happened. Compare it with Razorpay, then choose Done |
-| New admin | Step 9 above |
+| New admin | Step 11 above |
 | Restore a backup | See below |
 
 Points and balances must only change through the app. Editing them in the Firebase console breaks the ledger.
@@ -54,6 +57,6 @@ Not tested yet. Rehearse it once on staging before opening.
 
 1. Close the room in the app, or stop the site, so nobody writes during the change.
 2. Restore into a new database: `gcloud firestore databases restore --source-backup=BACKUP --destination-database=restored --project PROJECT`. Find `BACKUP` with `gcloud firestore backups list`.
-3. In `firebase.json`, add `"database": "restored"` inside `firestore`. Put `FIRESTORE_DATABASE_ID=restored` in `functions/.env.PROJECT` and `NEXT_PUBLIC_FIRESTORE_DATABASE_ID=restored` in `web/.env.production`.
-4. Run `npm run build -w functions`, deploy Firestore and functions, then repeat step 7 of the setup for the website.
+3. Use the files from go-live step 6. In `firebase.json`, add `"database": "restored"` inside `firestore`. Put `FIRESTORE_DATABASE_ID=restored` in `functions/.env.PROJECT` and `NEXT_PUBLIC_FIRESTORE_DATABASE_ID=restored` in `web/.env.production`.
+4. Run `./scripts/deploy.sh PROJECT_ID`.
 5. Compare payments since the backup with Razorpay, and resend their webhooks from the Razorpay dashboard.
