@@ -2,7 +2,8 @@ import { formatDate, formatTime, type Report, type Student } from '@ekagrata/cor
 /** Text a student typed must never run as a formula when the file is opened. */
 export const safeText = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
 export async function exportReport(r: Report, students: Student[]) {
-  const { default: Excel } = await import('exceljs');
+  // The browser file: it leaves out the unzip code, which only reading needs.
+  const Excel: typeof import('exceljs') = (await import('exceljs/dist/exceljs.min.js')).default;
   const book = new Excel.Workbook();
   const sheet = (name: string, head: string[], rows: (string | number)[][]) => {
     const s = book.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
