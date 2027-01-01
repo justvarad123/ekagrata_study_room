@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { cancelRelease, claimSeat, DAY, releaseSeat, type PublicSeat } from '@ekagrata/core';
+import { cancelRelease, claimSeat, DAY, releaseSeat } from '@ekagrata/core';
 import { at, scan, world, type World } from './world';
 let w: World;
 beforeEach(async () => { w = await world(); });
@@ -8,7 +8,7 @@ const release = (from: number | 'now', to: number, who = w.ctx('asha')) => relea
 it('lets the owner release from now until later today', async () => {
   const { releaseId } = await release('now', at('16:00'));
   expect(await w.release(releaseId)).toMatchObject({ ownerId: 'asha', startsAt: at('14:00'), endsAt: at('16:00'), status: 'active' });
-  expect(await w.doc<PublicSeat>('publicSeats/001')).toMatchObject({ releaseStartsAt: at('14:00'), releaseEndsAt: at('16:00') });
+  expect(await w.pub('001')).toMatchObject({ releaseStartsAt: at('14:00'), releaseEndsAt: at('16:00') });
 });
 it('lets an admin release for the owner, and nobody else', async () => {
   await release('now', at('16:00'), w.admin);
@@ -40,7 +40,7 @@ it('can be cancelled until someone claims it, then only by an admin', async () =
   const a = await release('now', at('15:00'));
   await cancelRelease(w.ctx('asha'), a);
   expect((await w.release(a.releaseId)).status).toBe('cancelled');
-  expect((await w.doc<PublicSeat>('publicSeats/001')).releaseEndsAt).toBeNull();
+  expect((await w.pub('001')).releaseEndsAt).toBeNull();
 
   const b = await release('now', at('16:00'));
   const c = await claimSeat(w.ctx('bela'), scan('001'));

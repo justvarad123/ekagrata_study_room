@@ -1,7 +1,8 @@
-import type { U } from './context';
+import { count, type U } from './context';
 import { AppError } from './errors';
 import { earn, moveBalance } from './ledger';
 import { earnedPoints, hourlyCharge } from './points';
+import { MINUTE } from './time';
 import type { PublicSeat, Release, Seat, Session, Student } from './types';
 
 export async function getSeat(x: U, id: string): Promise<Seat> {
@@ -22,10 +23,16 @@ export async function seatOwnedBy(x: U, studentId: string): Promise<Seat | null>
 export function publish(x: U, seat: Seat, releases: Release[]) {
   const next = releases.filter((r) => r.status === 'active' && r.endsAt > x.now).sort((a, b) => a.startsAt - b.startsAt)[0];
   seat.updatedAt = x.now;
-  x.u.add<PublicSeat>('publicSeats', {
+  const shown: PublicSeat = {
     id: seat.id, section: seat.section, reserved: seat.ownerId !== null, blocked: seat.blocked, busyUntil: seat.occupiedUntil,
     releaseStartsAt: next?.startsAt ?? null, releaseEndsAt: next?.endsAt ?? null,
-  });
+  };
+  x.u.merge('public/map', { seats: { [seat.id]: shown } });
+}
+/** Ends a release before its time. Hours already lent still count; the rest do not. */
+export function cancel(x: U, r: Release) {
+  r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt);
+  count(x, r.startsAt, { minutesReleased: (r.endedAt - r.endsAt) / MINUTE });
 }
 /** Ends a visit: pays the owner, charges the student and frees the seat. Safe to call again. */
 export async function settle(x: U, session: Session, endedAt: number, status: 'closed' | 'overstayed') {
@@ -39,6 +46,7 @@ export async function settle(x: U, session: Session, endedAt: number, status: 'c
   if (owner) {
     session.earnedPoints = earnedPoints(session.startsAt, end, session.earnRate);
     earn(x, owner, session.earnedPoints, end, 'earn', session.id);
+    count(x, x.now, { pointsEarned: session.earnedPoints, minutesReused: Math.floor((end - session.startsAt) / MINUTE) });
   }
   if (student) {
     if (session.heldPoints) {

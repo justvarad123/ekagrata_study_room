@@ -4,7 +4,7 @@ export type StudentStatus = 'pending' | 'active' | 'suspended';
 export type PlanUsed = 'monthly' | 'dayPass' | 'hourly';
 
 export interface Student {
-  id: string; name: string; phone: string; category: Category; status: StudentStatus;
+  id: string; name: string; phone: string; email: string; category: Category; status: StudentStatus;
   /** Their reserved seat, copied from the seat record so they can see it. */
   seatId: string | null;
   planEndsAt: number | null;
@@ -23,6 +23,8 @@ export interface PublicSeat {
   id: string; section: string; reserved: boolean; blocked: boolean; busyUntil: number;
   releaseStartsAt: number | null; releaseEndsAt: number | null;
 }
+/** The whole seat map in one record, so opening it costs one read instead of 150. */
+export interface SeatMap { id: string; seats: Record<string, PublicSeat> }
 export interface Release {
   id: string; seatId: string; ownerId: string; startsAt: number; endsAt: number;
   status: 'active' | 'cancelled' | 'ended'; endedAt: number | null;
@@ -31,6 +33,8 @@ export interface Session {
   id: string; seatId: string; studentId: string; releaseId: string | null; planUsed: PlanUsed;
   startsAt: number; endsAt: number; endedAt: number | null;
   hourlyPoints: number; earnRate: number;
+  /** The smallest "minutes left" reminder sent so far: 15, then 5. */
+  reminded: number | null;
   heldPoints: number; chargedPoints: number; earnedPoints: number;
   status: 'active' | 'closed' | 'overstayed';
 }
@@ -45,6 +49,8 @@ export interface Payment {
   id: string; studentId: string; purpose: Purpose; amountRupees: number; discountPoints: number;
   method: 'cash' | 'upi'; note: string; paidAt: number;
 }
+/** Totals for one Indian calendar day, added up as things happen so reports stay cheap. */
+export interface DayStats { id: string; date: string; incomeRupees?: number; pointsEarned?: number; minutesReleased?: number; minutesReused?: number; visits?: number }
 export interface Attendance { id: string; date: string; studentId: string; seatId: string; firstAt: number }
 export interface AuditEntry { id: string; action: string; targetId: string; reason: string; by: string; at: number; before: unknown; after: unknown }
 export interface Admin { id: string; fcmTokens: string[] }

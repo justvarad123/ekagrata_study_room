@@ -1,10 +1,11 @@
 import type { ApiInput, ApiName, ApiOutput, ErrorCode, Query } from '@ekagrata/core';
-export interface Me { uid: string; phone: string; isAdmin: boolean }
+export interface Me { uid: string; email: string; isAdmin: boolean }
 /** What the screens need from the outside world. Firebase provides it live; the demo provides it in memory. */
 export interface Backend {
   now(): number;
   watchMe(cb: (me: Me | null) => void): () => void;
-  sendCode(phone: string): Promise<(code: string) => Promise<void>>;
+  /** Opens the Google sign-in window. Resolves to false if the person closes it. */
+  signIn(): Promise<boolean>;
   signOut(): Promise<void>;
   watchDoc<T>(path: string, cb: (doc: T | null) => void, onError: (e: Error) => void): () => void;
   watchQuery<T>(q: Query, cb: (docs: T[]) => void, onError: (e: Error) => void): () => void;

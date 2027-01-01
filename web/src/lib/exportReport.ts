@@ -14,7 +14,7 @@ export async function exportReport(r: Report, students: Student[]) {
   const when = (ms: number) => `${formatDate(ms)}, ${formatTime(ms)}`;
   sheet('Payments', ['When', 'Student', 'For', 'Paid by', 'Points used', 'Amount (₹)'], r.payments.map((p) => [when(p.paidAt), p.name, p.purpose, p.method, p.discountPoints, p.amountRupees]));
   sheet('Attendance', ['Date', 'Student', 'Seat', 'First seen'], r.attendance.map((a) => [a.date, a.name, a.seatId, formatTime(a.firstAt)]));
-  sheet('Students', ['Name', 'Phone', 'Type', 'Status', 'Seat', 'Plan ends', 'Points'], students.map((s) => [s.name, s.phone, s.category, s.status, s.seatId ?? '', s.planEndsAt ? formatDate(s.planEndsAt) : '', s.category === 'reserved' ? s.earnedPoints : s.boughtPoints]));
+  sheet('Students', ['Name', 'Phone', 'Email', 'Type', 'Status', 'Seat', 'Plan ends', 'Points'], students.map((s) => [s.name, s.phone, s.email, s.category, s.status, s.seatId ?? '', s.planEndsAt ? formatDate(s.planEndsAt) : '', s.category === 'reserved' ? s.earnedPoints : s.boughtPoints]));
   const url = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a'); a.href = url; a.download = 'ekagrata-report.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

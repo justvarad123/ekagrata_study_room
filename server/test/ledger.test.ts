@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { adjustPoints, buyDayPass, cancelRelease, checkOut, claimSeat, expirePoints, recordPayment, releaseSeat, report, sweep, type Student } from '@ekagrata/core';
+import { adjustPoints, buyDayPass, cancelRelease, checkOut, claimSeat, expirePoints, recordPayment, releaseSeat, report, tick, type Student } from '@ekagrata/core';
 import { at, scan, world } from './world';
 
 it('every balance equals the sum of its ledger after 200 random operations', async () => {
@@ -20,7 +20,7 @@ it('every balance equals the sum of its ledger after 200 random operations', asy
       case 4: await ok(recordPayment(w.admin, { studentId: who, purpose: who === 'asha' ? 'reservedPlan' : 'topUp', topUpRupees: 100, method: 'cash', reason: 'r', requestId: `q${i}` })); break;
       case 5: await ok(adjustPoints(w.admin, { studentId: who, balance: rnd(2) ? 'earned' : 'bought', delta: rnd(200) - 80, reason: 'r' })); break;
       case 6: await ok(buyDayPass(ctx, {})); break;
-      case 7: await sweep(w.admin); if (!rnd(4)) await expirePoints(w.admin); break;
+      case 7: await tick(w.admin); if (!rnd(4)) await expirePoints(w.admin); break;
       case 8: { const r = (await w.list<any>('releases', ['status', '==', 'active']))[0]; if (r) await ok(cancelRelease(w.ctx('asha'), { releaseId: r.id })); }
     }
   }
@@ -32,14 +32,25 @@ it('every balance equals the sum of its ledger after 200 random operations', asy
     expect(lots.reduce((n: number, x: any) => n + x.remaining, 0)).toBe(s.earnedPoints);
   }
   expect((await w.list('sessions')).length).toBeGreaterThan(5);
+  const days = await w.list<any>('stats'), sum = (k: string) => days.reduce((n, d) => n + (d[k] ?? 0), 0);
+  expect(sum('pointsEarned')).toBe((await w.list<any>('pointsLedger', ['reason', '==', 'earn'])).reduce((n, e) => n + e.delta, 0));
+  expect(sum('incomeRupees')).toBe((await w.list<any>('payments')).reduce((n, p) => n + p.amountRupees, 0));
+  expect(sum('minutesReleased') * 60_000).toBe((await w.list<any>('releases')).reduce((n, r) => n + (r.endedAt ?? r.endsAt) - r.startsAt, 0));
 });
 it('reports income, reuse and points owed', async () => {
   const w = await world();
   await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: 'now', endsAt: at('18:00') });
   const c: any = await claimSeat(w.ctx('bela'), scan('001')); w.clock = at('15:30'); await checkOut(w.ctx('bela'), c);
   await recordPayment(w.admin, { studentId: 'bela', purpose: 'topUp', topUpRupees: 200, method: 'upi', reason: 'r', requestId: 'q' });
-  const r = await report(w.admin, { from: at('00:00'), to: at('23:59') });
-  expect(r).toMatchObject({ incomeRupees: 200, pointsEarned: 15, pointsOwed: 15, hoursReleased: 4, hoursReused: 1.5 });
-  expect(r.attendance).toMatchObject([{ name: 'bela', seatId: '001', date: '2027-01-05' }]);
-  await expect(report(w.ctx('bela'), { from: 0, to: 1 })).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+  const r = await report(w.admin, { from: '2027-01-05', to: '2027-01-05' });
+  expect(r).toMatchObject({ incomeRupees: 200, pointsEarned: 15, hoursReleased: 4, hoursReused: 1.5, visits: 1, attendance: [] });
+  expect(r.payments).toMatchObject([{ name: 'bela', amountRupees: 200 }]);
+  expect((await report(w.admin, { from: '2027-01-05', to: '2027-01-05', attendance: true })).attendance).toMatchObject([{ name: 'bela', seatId: '001', date: '2027-01-05' }]);
+  await expect(report(w.ctx('bela'), { from: '2027-01-05', to: '2027-01-05' })).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+});
+it('counts only the hours a cancelled seat was really lent', async () => {
+  const w = await world();
+  const r = await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: 'now', endsAt: at('18:00') }); w.clock = at('15:00'); await cancelRelease(w.ctx('asha'), r);
+  await cancelRelease(w.ctx('asha'), await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: at('16:00'), endsAt: at('18:00') }));
+  expect((await w.stats()).minutesReleased).toBe(60);
 });

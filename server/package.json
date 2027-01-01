@@ -1,0 +1,13 @@
+{
+  "name": "@ekagrata/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ekagrata/core": "*",
+    "firebase-admin": "^14.7.0"
+  },
+  "devDependencies": {
+    "@netlify/functions": "latest"
+  }
+}

@@ -10,7 +10,7 @@ const STATUS: Record<StudentStatus, string> = { active: 'Active', pending: 'Wait
 export function Students() {
   const students = useStudents(), { now } = useApp(), [find, setFind] = useState(''), [picked, pick] = useState<string | null>(null);
   if (!students) return <p className="loading">Loading students…</p>;
-  const q = find.trim().toLowerCase(), list = students.filter((s) => !q || s.name.toLowerCase().includes(q) || s.phone.includes(q) || s.seatId === q.padStart(3, '0')).sort((a, b) => a.name.localeCompare(b.name));
+  const q = find.trim().toLowerCase(), list = students.filter((s) => !q || s.name.toLowerCase().includes(q) || s.phone.includes(q) || s.email.includes(q) || s.seatId === q.padStart(3, '0')).sort((a, b) => a.name.localeCompare(b.name));
   const s = students.find((x) => x.id === picked);
   return <><div className="stack"><h1>{students.length} {students.length === 1 ? 'student' : 'students'}</h1><p className="lead">{students.filter((x) => x.category === 'reserved').length} reserved and {students.filter((x) => x.category === 'flexible').length} flexible.</p>
     <Field label="Find a student">{(id) => <input id={id} placeholder="Name, phone or seat" value={find} onChange={(e) => setFind(e.target.value)} />}</Field></div>
@@ -31,7 +31,7 @@ function StudentSheet({ s, onClose }: { s: Student; onClose: () => void }) {
   const act = (fn: () => Promise<string>) => run(async () => { toast(await fn()); entry.current = ''; setReason(''); setDelta(''); });
   const status = (to: StudentStatus) => act(async () => { await backend.call('setStudentStatus', { studentId: s.id, status: to, category, reason }); return `${s.name} is updated.`; });
   return <Sheet title={s.name} onClose={onClose}>
-    <p>{s.phone}. {STATUS[s.status]}. {points(s.category === 'reserved' ? s.earnedPoints : s.boughtPoints)}{s.heldPoints ? `, ${s.heldPoints} held` : ''}.</p>
+    <p>{s.phone}, {s.email}. {STATUS[s.status]}. {points(s.category === 'reserved' ? s.earnedPoints : s.boughtPoints)}{s.heldPoints ? `, ${s.heldPoints} held` : ''}.</p>
     <Choices label="What do you want to do?" value={job} onChange={setJob} options={[{ value: 'cash', text: 'Record payment' }, { value: 'points', text: 'Change points' }, { value: 'account', text: 'Change account' }]} />
     {job === 'cash' && <><Choices label="Paid for" value={purpose} onChange={setPurpose} options={purposes} />{purpose === 'topUp' && <Field label="Rupees received">{(id) => <input id={id} inputMode="numeric" value={top} onChange={(e) => setTop(e.target.value.replace(/\D/g, ''))} />}</Field>}{due !== null && <p className="balance">{rupees(due)} <small>to collect{fee?.discount.points ? `, after ${points(fee.discount.points)} off` : ''}</small></p>}<Choices label="Paid by" value={method} onChange={setMethod} options={[{ value: 'cash', text: 'Cash' }, { value: 'upi', text: 'UPI' }]} /></>}
     {job === 'points' && <Field label="Points to add" hint="Use a minus sign to take points away.">{(id) => <input id={id} value={delta} onChange={(e) => setDelta(e.target.value.replace(/[^\d-]/g, ''))} />}</Field>}

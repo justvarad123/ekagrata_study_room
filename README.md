@@ -5,8 +5,8 @@ Seat management for a 150-seat study room. Reserved students lend their seat whi
 | Folder | What it holds |
 | --- | --- |
 | `core/` | All rules: seats, points, prices, payments. No Firebase code, so the same rules run on the server, in tests and in the demo |
-| `functions/` | Firebase Cloud Functions: the only code that writes to the database |
-| `web/` | Next.js website for students and admins |
+| `server/` | The only code that writes to the database. Runs on Netlify's free plan |
+| `web/` | Next.js website for students and admins, as plain files on Firebase Hosting |
 
 ## Try it without any accounts
 
@@ -22,7 +22,7 @@ npm run build:demo -w web    # the same demo as one file, web/demo/dist/index.ht
 npm test                     # rules, in memory
 npm run test:emulator        # the same tests and the security rules on the Firestore emulator (needs Java 25)
 npm run e2e -w web           # the screens, in a browser
-npm run test:live            # real website, server, database and rules on the Firebase emulators (needs Java 25)
+npm run test:live            # real website, server, sign-in, database and rules on the Firebase emulators (needs Java 25)
 ```
 
 GitHub Actions runs all of them on every push.

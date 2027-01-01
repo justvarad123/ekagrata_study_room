@@ -1,5 +1,5 @@
 import { AppError, type Query, type RunOptions, type Store, type Tx } from '@ekagrata/core';
-import type { Firestore, Query as FsQuery } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore, type Query as FsQuery } from 'firebase-admin/firestore';
 
 const ABORTED = 10;
 /** Firestore transactions are serialisable: rival changes to anything read here make this one retry. */
@@ -17,6 +17,8 @@ export class FirestoreStore implements Store {
           return (await t.get(ref)).docs.map((d) => d.data() as D);
         },
         set: (path, data) => { t.set(this.db.doc(path), data); },
+        merge: (path, data) => { t.set(this.db.doc(path), data, { merge: true }); },
+        increment: (path, by, also = {}) => { t.set(this.db.doc(path), { ...also, ...Object.fromEntries(Object.entries(by).map(([k, n]) => [k, FieldValue.increment(n)])) }, { merge: true }); },
       }), o.readOnly ? { readOnly: true } : { maxAttempts: 12 });
     } catch (e) {
       if ((e as { code?: unknown }).code === ABORTED) throw new AppError('BUSY');

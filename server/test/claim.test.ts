@@ -109,7 +109,7 @@ describe('hourly students', () => {
     const c = await hourly('dev', 100); await release();
     expect(await claimSeat(c, { ...scan('001', 60), preview: true })).toMatchObject({ heldPoints: 50, endsAt: at('15:00') });
     expect(await w.student('dev')).toMatchObject({ boughtPoints: 100, activeSessionId: null });
-    expect(w.jobs).toHaveLength(0);
+    expect(await w.list('sessions')).toHaveLength(0);
   });
 });
 describe('owners', () => {

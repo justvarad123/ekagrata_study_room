@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Changed on 1 January 2027:** the app takes no online payments. Everything here about Razorpay, orders and webhooks is dropped. An admin records cash and UPI payments instead.
+> **Changed on 1 January 2027:** the app takes no online payments. Everything here about Razorpay, orders and webhooks is dropped. An admin records cash and UPI payments instead. To stay on free plans, sign-in is by Google, the website is on Firebase Hosting, and the server is on Netlify instead of Cloud Functions and Cloud Run.
 
 **Goal:** Build a web app that lets reserved students lend their seats, lets flexible students claim them by QR code, and rewards lenders with points without the study room losing money on the reward.
 

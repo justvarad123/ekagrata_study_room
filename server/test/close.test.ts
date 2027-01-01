@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { checkOut, claimSeat, closeSession, DAY, endSession, releaseSeat, remind, saveFcmToken, sweep, type EarnedLot } from '@ekagrata/core';
+import { checkOut, claimSeat, closeSession, DAY, endSession, releaseSeat, saveFcmToken, tick, type EarnedLot } from '@ekagrata/core';
 import { at, scan, world, type World } from './world';
 let w: World, releaseId: string;
 beforeEach(async () => { w = await world(); releaseId = (await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: 'now', endsAt: at('16:00') })).releaseId; });
@@ -52,8 +52,8 @@ describe('when time runs out', () => {
     const s = await sit(); w.clock = at('15:59'); await closeSession(w.admin, s);
     expect((await w.session(s.sessionId)).status).toBe('active');
   });
-  it('is caught by the sweep if the job never ran', async () => {
-    const s = await sit(); w.clock = at('16:04'); await sweep(w.admin);
+  it('is closed by the regular check', async () => {
+    const s = await sit(); w.clock = at('16:04'); await tick(w.admin);
     expect((await w.session(s.sessionId)).status).toBe('overstayed');
     expect((await w.release(releaseId)).status).toBe('ended');
   });
@@ -66,22 +66,16 @@ describe('when time runs out', () => {
   });
 });
 describe('reminders', () => {
-  it('are scheduled 15 and 5 minutes before the end, skipping past times', async () => {
-    const s = await sit();
-    expect(w.jobs.map((j) => j.at)).toEqual([at('15:45'), at('15:55'), at('16:00')]);
-    await checkOut(w.ctx('bela'), s); w.jobs = []; w.clock = at('15:50');
-    await sit('chitra');
-    expect(w.jobs.map((j) => j.at)).toEqual([at('15:55'), at('16:00')]);
-  });
-  it('go to the seated student and drop dead phones', async () => {
+  const on = (t: string) => { w.clock = at(t); return tick(w.admin); };
+  it('go out once at about 15 and 5 minutes before the end', async () => {
     await saveFcmToken(w.ctx('bela'), { token: 'good' }); await saveFcmToken(w.ctx('bela'), { token: 'dead' }); w.deadTokens = ['dead'];
-    const s = await sit(); w.clock = at('15:45'); await remind(w.admin, { ...s, minutesLeft: 15 });
-    expect(w.sent[0]?.body).toBe('Seat 001 is due back in 15 minutes, at 4:00 PM.');
+    await sit();
+    for (const t of ['15:40', '15:46', '15:48', '15:51', '15:56', '15:58']) await on(t);
+    expect(w.sent.map((m) => m.body)).toEqual(['Seat 001 is due back in 14 minutes, at 4:00 PM.', 'Seat 001 is due back in 4 minutes, at 4:00 PM.']);
     expect((await w.student('bela')).fcmTokens).toEqual(['good']);
   });
   it('are not sent after checkout', async () => {
-    await saveFcmToken(w.ctx('bela'), { token: 'good' });
-    const s = await sit(); await checkOut(w.ctx('bela'), s); await remind(w.admin, { ...s, minutesLeft: 15 });
+    await saveFcmToken(w.ctx('bela'), { token: 'good' }); const s = await sit(); await checkOut(w.ctx('bela'), s); await on('15:46');
     expect(w.sent).toHaveLength(0);
   });
 });

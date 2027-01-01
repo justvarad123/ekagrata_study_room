@@ -9,7 +9,7 @@ describe('callApi', () => {
     await w.settings({ flexiblePassCap: 9 });
     expect(await callApi(w.admin, 'recordPayment', { studentId: 'dev', purpose: 'flexiblePlan', method: 'cash', reason: 'r', requestId: 'q', amountRupees: 1, discountPoints: 9999 })).toMatchObject({ amountRupees: 1000, discountPoints: 0 });
   });
-  it.each(['nope', 'constructor', '__proto__', 'expirePoints', 'sweep'])('refuses the operation %s', async (n) => {
+  it.each(['nope', 'constructor', '__proto__', 'expirePoints', 'tick'])('refuses the operation %s', async (n) => {
     await expect(callApi(w.ctx('dev'), n, {})).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
   it('refuses bad input', async () => {

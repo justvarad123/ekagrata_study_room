@@ -42,7 +42,7 @@ function Alerts() {
 }
 function Pending({ s }: { s: Student }) {
   const { backend, toast } = useApp(), { busy, error, run } = useAction();
-  return <><div className="row"><dt>{s.name}<br /><small>{s.phone}, wants {s.category === 'reserved' ? 'a reserved seat' : 'any free seat'}</small></dt><dd><Button busy={busy} onClick={() => run(async () => { await backend.call('setStudentStatus', { studentId: s.id, status: 'active', reason: 'Approved' }); toast(`${s.name} is approved.`); })}>Approve</Button></dd></div><Problem text={error} /></>;
+  return <><div className="row"><dt>{s.name}<br /><small>{s.phone}, {s.email}. Wants {s.category === 'reserved' ? 'a reserved seat' : 'any free seat'}</small></dt><dd><Button busy={busy} onClick={() => run(async () => { await backend.call('setStudentStatus', { studentId: s.id, status: 'active', reason: 'Approved' }); toast(`${s.name} is approved.`); })}>Approve</Button></dd></div><Problem text={error} /></>;
 }
 export function EndVisit({ s, name, onClose }: { s: Session; name: string; onClose: () => void }) {
   const { backend, toast } = useApp(), { busy, error, run } = useAction(), late = s.status === 'overstayed', [reason, setReason] = useState(late ? 'Left without checking out' : '');

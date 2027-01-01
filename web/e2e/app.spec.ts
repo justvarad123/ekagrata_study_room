@@ -81,8 +81,7 @@ test('an owner back early is told when their seat is free', async ({ page }) => 
 test('signing in to a scanned seat link comes back to the same seat', async ({ page }) => {
   await seat(page, '118').click(); const href = await page.getByRole('link', { name: 'Scan the code (demo)' }).getAttribute('href');
   await page.getByRole('link', { name: 'Scan the code (demo)' }).click(); await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByLabel('Mobile number').fill('9812345678'); await page.getByRole('button', { name: 'Text me a code' }).click();
-  await page.getByLabel('Code from the text message').fill('123456'); await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page.getByRole('heading', { name: 'Take this seat?' })).toBeVisible(); expect(page.url()).toContain(href!);
 });
 test('students cannot open admin screens', async ({ page }) => {

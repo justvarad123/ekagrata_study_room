@@ -1,8 +1,9 @@
-import { activeStudent, audit, requireAdmin, transact, type Ctx, type U } from '../context';
+import { activeStudent, audit, count, requireAdmin, transact, type Ctx, type U } from '../context';
 import { AppError } from '../errors';
 import { moveBalance } from '../ledger';
 import { hourlyCharge } from '../points';
-import { currentRelease, getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
+import { cancel, currentRelease, getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
+import { expirePoints } from './payments';
 import { formatTime, istDate, MINUTE, openingWindow } from '../time';
 import type { Admin, Attendance, PlanUsed, Release, Seat, Session, Student } from '../types';
 
@@ -12,7 +13,9 @@ export type ClaimResult =
 
 async function attend(x: U, studentId: string, seatId: string) {
   const date = istDate(x.now), id = `${date}_${studentId}`;
-  if (!(await x.u.get<Attendance>('attendance', id))) x.u.add<Attendance>('attendance', { id, date, studentId, seatId, firstAt: x.now });
+  if (await x.u.get<Attendance>('attendance', id)) return;
+  x.u.add<Attendance>('attendance', { id, date, studentId, seatId, firstAt: x.now });
+  count(x, x.now, { visits: 1 });
 }
 /** How long this student may use this seat, and on whose release. Throws if they may not. */
 async function permission(x: U, student: Student, seat: Seat, releases: Release[]) {
@@ -32,8 +35,8 @@ async function permission(x: U, student: Student, seat: Seat, releases: Release[
   if (free.length) throw new AppError('OPEN_SEATS_FIRST', { seatId: free[0]!.id });
   return { limit: Math.min(release.endsAt, closesAt), release };
 }
-export async function claimSeat(ctx: Ctx, i: { seatId: string; qrToken: string; minutes?: number; preview?: boolean }): Promise<ClaimResult> {
-  const result = await transact(ctx, async (x): Promise<ClaimResult> => {
+export function claimSeat(ctx: Ctx, i: { seatId: string; qrToken: string; minutes?: number; preview?: boolean }): Promise<ClaimResult> {
+  return transact(ctx, async (x): Promise<ClaimResult> => {
     const student = await activeStudent(x);
     const seat = await getSeat(x, i.seatId);
     if (seat.qrToken !== i.qrToken) throw new AppError('BAD_QR');
@@ -51,7 +54,7 @@ export async function claimSeat(ctx: Ctx, i: { seatId: string; qrToken: string; 
       const elsewhere = student.activeSessionId ? await x.u.get<Session>('sessions', student.activeSessionId) : null;
       if (elsewhere) await settle(x, elsewhere, x.now, 'closed');
       const r = currentRelease(releases, x.now);
-      if (r) { r.status = 'cancelled'; r.endedAt = x.now; publish(x, seat, releases); }
+      if (r) { cancel(x, r); publish(x, seat, releases); }
       await attend(x, student.id, seat.id);
       return { kind: 'attendance' };
     }
@@ -72,7 +75,7 @@ export async function claimSeat(ctx: Ctx, i: { seatId: string; qrToken: string; 
     }
     const session = x.u.add<Session>('sessions', {
       id: ctx.newId(), seatId: seat.id, studentId: student.id, releaseId: release?.id ?? null, planUsed, startsAt: x.now, endsAt, endedAt: null,
-      hourlyPoints: x.settings.hourlyPoints, earnRate: x.settings.earnPointsPerHour, heldPoints, chargedPoints: 0, earnedPoints: 0, status: 'active',
+      hourlyPoints: x.settings.hourlyPoints, earnRate: x.settings.earnPointsPerHour, reminded: null, heldPoints, chargedPoints: 0, earnedPoints: 0, status: 'active',
     });
     if (heldPoints) {
       moveBalance(x, student, 'bought', -heldPoints, 'hold', session.id);
@@ -84,16 +87,6 @@ export async function claimSeat(ctx: Ctx, i: { seatId: string; qrToken: string; 
     await attend(x, student.id, seat.id);
     return { kind: 'session', sessionId: session.id, endsAt, heldPoints, planUsed };
   }, i.preview);
-
-  if (result.kind === 'session' && !i.preview) {
-    const { sessionId, endsAt } = result;
-    for (const minutesLeft of [15, 5]) {
-      const time = endsAt - minutesLeft * MINUTE;
-      if (time > ctx.now()) await ctx.scheduler.at(time, { kind: 'remind', sessionId, minutesLeft });
-    }
-    await ctx.scheduler.at(endsAt, { kind: 'close', sessionId });
-  }
-  return result;
 }
 export function checkOut(ctx: Ctx, i: { sessionId: string }): Promise<void> {
   return transact(ctx, async (x) => {
@@ -115,7 +108,7 @@ export async function endSession(ctx: Ctx, i: { sessionId: string; reason: strin
     else await settle(x, s, x.now, 'closed');
   });
 }
-/** Runs at a visit's end time. The seat is already free by then; this tidies up and tells people. */
+/** Runs after a visit's end time. The seat is already free by then; this tidies up and tells people. */
 export async function closeSession(ctx: Ctx, i: { sessionId: string }): Promise<void> {
   requireAdmin(ctx);
   const over = await transact(ctx, async (x) => {
@@ -130,14 +123,17 @@ export async function closeSession(ctx: Ctx, i: { sessionId: string }): Promise<
   await push(ctx, over.student.id, over.student.tokens, `Your time on seat ${over.seatId} is over`, `Please leave seat ${over.seatId} and check out.`);
   if (over.admins.length) await ctx.notifier.send(over.admins, 'Seat not checked out', `Nobody checked out of seat ${over.seatId} at the return time.`);
 }
-export async function remind(ctx: Ctx, i: { sessionId: string; minutesLeft: number }): Promise<void> {
-  requireAdmin(ctx);
-  const s = await transact(ctx, async (x) => {
-    const v = await x.u.get<Session>('sessions', i.sessionId);
-    if (!v || v.status !== 'active' || v.endsAt <= x.now) return null;
-    return { ...v, tokens: (await x.u.get<Student>('students', v.studentId))?.fcmTokens ?? [] };
+/** Sends a reminder once when about 15 minutes are left, and once when about 5 are. */
+async function remind(ctx: Ctx, sessionId: string): Promise<void> {
+  const due = await transact(ctx, async (x) => {
+    const s = await x.u.get<Session>('sessions', sessionId);
+    if (!s || s.status !== 'active' || s.endsAt <= x.now) return null;
+    const left = Math.ceil((s.endsAt - x.now) / MINUTE), step = left <= 5 ? 5 : 15;
+    if (left > 15 || (s.reminded !== null && s.reminded <= step)) return null;
+    s.reminded = step;
+    return { ...s, left, tokens: (await x.u.get<Student>('students', s.studentId))?.fcmTokens ?? [] };
   });
-  if (s) await push(ctx, s.studentId, s.tokens, `${i.minutesLeft} minutes left`, `Seat ${s.seatId} is due back in ${i.minutesLeft} minutes, at ${formatTime(s.endsAt)}.`);
+  if (due) await push(ctx, due.studentId, due.tokens, `${due.left} minutes left`, `Seat ${due.seatId} is due back in ${due.left} ${due.left === 1 ? 'minute' : 'minutes'}, at ${formatTime(due.endsAt)}.`);
 }
 async function push(ctx: Ctx, studentId: string, tokens: string[], title: string, body: string) {
   if (!tokens.length) return;
@@ -159,11 +155,11 @@ export function saveFcmToken(ctx: Ctx, i: { token: string }): Promise<void> {
     s.fcmTokens = [...new Set([...s.fcmTokens, i.token])].slice(-5);
   });
 }
-/** Runs every few minutes to catch anything a scheduled job missed. */
-export async function sweep(ctx: Ctx): Promise<void> {
+/** Runs every few minutes: closes visits whose time is over, ends releases, reminds students and expires points. */
+export async function tick(ctx: Ctx): Promise<void> {
   requireAdmin(ctx);
-  const late = await transact(ctx, (x) => x.u.query<Session>({ collection: 'sessions', where: [['status', '==', 'active'], ['endsAt', '<=', x.now]], limit: 200 }));
-  for (const s of late) await closeSession(ctx, { sessionId: s.id });
+  const visits = await transact(ctx, (x) => x.u.query<Session>({ collection: 'sessions', where: [['status', '==', 'active'], ['endsAt', '<=', x.now + 15 * MINUTE]], limit: 200 }));
+  for (const s of visits) await (s.endsAt <= ctx.now() ? closeSession(ctx, { sessionId: s.id }) : remind(ctx, s.id));
   const done = await transact(ctx, (x) => x.u.query<Release>({ collection: 'releases', where: [['status', '==', 'active'], ['endsAt', '<=', x.now]], limit: 200 }));
   for (const d of done) await transact(ctx, async (x) => {
     const r = await x.u.get<Release>('releases', d.id);
@@ -172,4 +168,5 @@ export async function sweep(ctx: Ctx): Promise<void> {
     r.status = 'ended'; r.endedAt = r.endsAt;
     publish(x, seat, rest);
   });
+  await expirePoints(ctx);
 }

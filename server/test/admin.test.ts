@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { allocateSeat, blockSeat, claimSeat, DEFAULT_SETTINGS, releaseSeat, rotateQr, saveProfile, setStudentStatus, updateSettings, type AuditEntry, type PublicSeat, type Settings } from '@ekagrata/core';
+import { allocateSeat, blockSeat, claimSeat, DEFAULT_SETTINGS, releaseSeat, rotateQr, saveProfile, setStudentStatus, updateSettings, type AuditEntry, type Settings } from '@ekagrata/core';
 import { at, scan, world, type World } from './world';
 let w: World;
 beforeEach(async () => { w = await world(); });
@@ -7,12 +7,12 @@ const audits = () => w.list<AuditEntry>('auditLog');
 
 describe('saveProfile', () => {
   it('starts a new student as pending with nothing in their balances', async () => {
-    await saveProfile(w.ctx('new'), { name: ' Dev ', category: 'flexible' });
-    expect(await w.student('new')).toMatchObject({ name: 'Dev', status: 'pending', phone: '+919800000000', earnedPoints: 0, boughtPoints: 0, planEndsAt: null });
+    await saveProfile(w.ctx('new'), { name: ' Dev ', phone: '9812345678', category: 'flexible' });
+    expect(await w.student('new')).toMatchObject({ name: 'Dev', status: 'pending', phone: '+919812345678', email: 'new@example.com', earnedPoints: 0, boughtPoints: 0, planEndsAt: null });
   });
   it('changes only the name afterwards', async () => {
     await w.addStudent('dev', { boughtPoints: 500, category: 'reserved' });
-    await saveProfile(w.ctx('dev'), { name: 'Dev K', category: 'flexible' });
+    await saveProfile(w.ctx('dev'), { name: 'Dev K', phone: '9812345678', category: 'flexible' });
     expect(await w.student('dev')).toMatchObject({ name: 'Dev K', status: 'active', boughtPoints: 500, category: 'reserved' });
   });
 });
@@ -31,7 +31,7 @@ describe('seats', () => {
     await w.addSeat('002'); await w.addStudent('dev', { category: 'reserved' });
     await allocateSeat(w.admin, { seatId: '002', studentId: 'dev' });
     expect((await w.seat('002')).ownerId).toBe('dev');
-    expect(await w.doc<PublicSeat>('publicSeats/002')).toMatchObject({ reserved: true });
+    expect(await w.pub('002')).toMatchObject({ reserved: true });
     expect((await w.student('dev')).seatId).toBe('002');
     await allocateSeat(w.admin, { seatId: '002', studentId: null });
     expect((await w.student('dev')).seatId).toBeNull();
@@ -39,7 +39,7 @@ describe('seats', () => {
   });
   it('never shows the owner or QR token publicly', async () => {
     await allocateSeat(w.admin, { seatId: '001', studentId: null });
-    expect(JSON.stringify(await w.list('publicSeats'))).not.toMatch(/asha|qr-/);
+    expect(JSON.stringify(await w.doc('public/map'))).not.toMatch(/asha|qr-/);
   });
   it('gives a student one seat at most, and only to reserved students', async () => {
     await w.addSeat('002');
@@ -55,7 +55,7 @@ describe('seats', () => {
     const { releaseId } = await releaseSeat(w.ctx('asha'), { seatId: '001', startsAt: at('17:00'), endsAt: at('18:00') });
     await allocateSeat(w.admin, { seatId: '001', studentId: null });
     expect((await w.release(releaseId)).status).toBe('cancelled');
-    expect(await w.doc<PublicSeat>('publicSeats/001')).toMatchObject({ reserved: false, releaseEndsAt: null });
+    expect(await w.pub('001')).toMatchObject({ reserved: false, releaseEndsAt: null });
   });
   it('makes the old QR code stop working', async () => {
     await w.addSeat('002'); await rotateQr(w.admin, { seatId: '002' });

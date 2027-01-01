@@ -1,10 +1,13 @@
 'use client';
 import { useMemo, useState } from 'react';
-import type { PublicSeat } from '@ekagrata/core';
-import { useApp, useQuery } from '@/lib/hooks';
+import type { PublicSeat, SeatMap as Map_ } from '@ekagrata/core';
+import { useApp, useDoc } from '@/lib/hooks';
 import { openSeatFree, seatView, STATUS_LABEL, type SeatStatus } from '@/lib/seatView';
 
-export const useSeats = () => useQuery<PublicSeat>({ collection: 'publicSeats', orderBy: ['id', 'asc'] });
+export function useSeats(): PublicSeat[] | undefined {
+  const map = useDoc<Map_>(useApp().backend, 'public/map');
+  return useMemo(() => (map ? Object.values(map.seats).sort((a, b) => a.id.localeCompare(b.id)) : undefined), [map]);
+}
 const ORDER: SeatStatus[] = ['free', 'lent', 'busy', 'reserved', 'blocked'];
 
 /** The whole room as a ruled register: ten seats to a line, line numbers in the margin. */

@@ -1,7 +1,7 @@
-import { audit, getStudent, transact, type Ctx } from '../context';
+import { audit, count, getStudent, transact, type Ctx } from '../context';
 import { AppError } from '../errors';
-import { getSeat, publish, releasesOf, settle, settleIfOver } from '../seats';
-import { DAY, isSlot, openingWindow } from '../time';
+import { cancel, getSeat, publish, releasesOf, settle, settleIfOver } from '../seats';
+import { DAY, isSlot, MINUTE, openingWindow } from '../time';
 import type { Release, Session } from '../types';
 
 export function releaseSeat(ctx: Ctx, i: { seatId: string; startsAt: number | 'now'; endsAt: number }): Promise<{ releaseId: string }> {
@@ -22,6 +22,7 @@ export function releaseSeat(ctx: Ctx, i: { seatId: string; startsAt: number | 'n
     const releases = await releasesOf(x, seat.id);
     if (releases.some((r) => r.startsAt < i.endsAt && r.endsAt > startsAt)) throw new AppError('OVERLAP');
     const r = x.u.add<Release>('releases', { id: ctx.newId(), seatId: seat.id, ownerId: owner.id, startsAt, endsAt: i.endsAt, status: 'active', endedAt: null });
+    count(x, startsAt, { minutesReleased: (i.endsAt - startsAt) / MINUTE });
     publish(x, seat, [...releases, r]);
     return { releaseId: r.id };
   });
@@ -39,7 +40,7 @@ export function cancelRelease(ctx: Ctx, i: { releaseId: string }): Promise<void>
       if (!ctx.isAdmin) throw new AppError('RELEASE_CLAIMED', { endsAt: visit.endsAt });
       await settle(x, visit, x.now, 'closed');
     }
-    r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt);
+    cancel(x, r);
     if (ctx.isAdmin) audit(x, 'cancelRelease', r.id, '', null, { seatId: seat.id });
     publish(x, seat, await releasesOf(x, seat.id));
   });

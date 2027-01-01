@@ -1,6 +1,7 @@
 node_modules/
 .next/
-functions/lib/
+web/out/
+.netlify/
 dist/
 .env*
 !.env.example

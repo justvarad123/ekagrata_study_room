@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
-import { DAY, formatDate, formatTime, HOUR, openingWindow, type PublicSeat, type Release } from '@ekagrata/core';
+import { DAY, formatDate, formatTime, HOUR, openingWindow, type SeatMap, type Release } from '@ekagrata/core';
 import { useAction, useApp, useDoc, useQuery } from '@/lib/hooks';
 import { releaseChoices, seatView } from '@/lib/seatView';
 import { Button, Choices, Empty, Field, points, Problem } from '@/ui/kit';
 
 export function MySeat() {
   const { student, settings, now, backend, me } = useApp();
-  const seat = useDoc<PublicSeat>(backend, student?.seatId ? `publicSeats/${student.seatId}` : null);
+  const seat = useDoc<SeatMap>(backend, 'public/map')?.seats[student?.seatId ?? ''];
   const releases = useQuery<Release>({ collection: 'releases', where: [['ownerId', '==', me!.uid]], orderBy: ['startsAt', 'desc'], limit: 30 });
   if (!student || !settings) return null;
   if (!student.seatId) return <><h1>You do not have a seat yet</h1><p className="lead">The study room will give you a reserved seat. It appears here as soon as they do.</p></>;

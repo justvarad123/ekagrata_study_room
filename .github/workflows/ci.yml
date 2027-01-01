@@ -15,10 +15,12 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25 }
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - name: Same tests on the real Firestore emulator
         run: npm run test:emulator
-      - run: npm run build -w functions
+      - name: Netlify can package the server
+        run: npx -y @netlify/zip-it-and-ship-it@latest server/netlify /tmp/packed
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -28,22 +30,15 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
+      - run: bash -n scripts/deploy.sh
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -w web
       - run: npm run build:demo -w web
-      - name: The live build must not contain the demo
+      - name: The live build must not contain the demo or the test sign-in
         run: |
-          NEXT_PUBLIC_FIREBASE_API_KEY=x npm run build -w web
-          ! grep -rlE "Demo. You are|Points from last month" web/.next/static
-  container:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - run: docker build -f web/Dockerfile -t web .
-      - run: |
-          docker run -d -p 8080:8080 web && sleep 4
-          curl -fsS http://127.0.0.1:8080/ | grep -q "Ekagrata Study Room"
+          rm -rf web/out
+          NEXT_PUBLIC_FIREBASE_API_KEY=x NEXT_PUBLIC_API_URL=https://x/api npm run build -w web
+          ! grep -rlE "Demo. You are|Points from last month|testEmail" web/out
   live-stack:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -54,8 +49,6 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 25 }
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=high
       - run: npx playwright install --with-deps chromium
-      - run: bash -n scripts/setup.sh && bash -n scripts/deploy.sh
-      - name: Real website, server, database and rules together
+      - name: Real website, server, sign-in, database and rules together
         run: npm run test:live

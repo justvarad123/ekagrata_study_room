@@ -1,4 +1,4 @@
-import { activeStudent, audit, getStudent, requireAdmin, transact, type Ctx } from '../context';
+import { activeStudent, audit, count, getStudent, requireAdmin, transact, type Ctx } from '../context';
 import { AppError } from '../errors';
 import { moveBalance, spendEarned, usableLots } from '../ledger';
 import { POINTS_PER_RUPEE, renewalDiscount } from '../points';
@@ -44,6 +44,7 @@ export async function recordPayment(ctx: Ctx, i: PaymentInput) {
     if (i.purpose === 'topUp') moveBalance(x, s, 'bought', amountRupees * POINTS_PER_RUPEE, 'topUp', i.requestId);
     else s.planEndsAt = extendPlan(x.now, s.planEndsAt);
     x.u.add<Payment>('payments', { id: i.requestId, studentId: s.id, purpose: i.purpose, amountRupees, discountPoints, method: i.method, note: i.reason, paidAt: x.now });
+    count(x, x.now, { incomeRupees: amountRupees });
     audit(x, 'recordPayment', i.requestId, i.reason, null, { studentId: s.id, purpose: i.purpose, amountRupees, method: i.method });
     return { paymentId: i.requestId, amountRupees, discountPoints };
   });

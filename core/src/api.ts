@@ -9,12 +9,13 @@ import * as visit from './usecases/visit';
 
 const id = z.string().min(1).max(128).regex(/^[^/]+$/), reason = z.string().trim().min(1).max(300), time = z.number().int().positive();
 const category = z.enum(['reserved', 'flexible']), purpose = z.enum(['reservedPlan', 'flexiblePlan', 'topUp']);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const whole = z.number().int().min(0);
 const op = <S extends z.ZodType, R>(schema: S, run: (ctx: Ctx, input: z.output<S>) => Promise<R>) => ({ schema, run });
 
 /** Everything a browser may ask for. Unknown fields are dropped before they reach the rules. */
 export const API = {
-  saveProfile: op(z.object({ name: z.string().trim().min(2).max(80), category }), admin.saveProfile),
+  saveProfile: op(z.object({ name: z.string().trim().min(2).max(80), phone: z.string().regex(/^[6-9]\d{9}$/), category }), admin.saveProfile),
   releaseSeat: op(z.object({ seatId: id, startsAt: z.union([z.literal('now'), time]), endsAt: time }), rel.releaseSeat),
   cancelRelease: op(z.object({ releaseId: id }), rel.cancelRelease),
   claimSeat: op(z.object({ seatId: id, qrToken: z.string().max(200), minutes: z.number().int().positive().max(1440).optional(), preview: z.boolean().optional() }), visit.claimSeat),
@@ -32,7 +33,7 @@ export const API = {
   }), admin.updateSettings),
   adjustPoints: op(z.object({ studentId: id, balance: z.enum(['earned', 'bought']), delta: z.number().int(), reason, requestId: id }), admin.adjustPoints),
   recordPayment: op(z.object({ studentId: id, purpose, topUpRupees: z.number().optional(), method: z.enum(['cash', 'upi']), expectedRupees: whole.optional(), reason, requestId: id }), payments.recordPayment),
-  report: op(z.object({ from: time, to: time }), report),
+  report: op(z.object({ from: day, to: day, attendance: z.boolean().optional() }), report),
 };
 export type ApiName = keyof typeof API;
 export type ApiInput<K extends ApiName> = z.input<(typeof API)[K]['schema']>;

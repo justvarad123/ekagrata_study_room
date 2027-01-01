@@ -1,12 +1,12 @@
 import { AppError } from './errors';
 import { UnitOfWork, type Store } from './store';
-import type { AuditEntry, Settings, Student } from './types';
+import { istDate } from './time';
+import type { AuditEntry, DayStats, Settings, Student } from './types';
 
-export type Job = { kind: 'remind'; sessionId: string; minutesLeft: number } | { kind: 'close'; sessionId: string };
 export interface Ctx {
   store: Store; now(): number; newId(): string;
-  actorId: string; isAdmin: boolean; phone: string;
-  scheduler: { at(time: number, job: Job): Promise<void> };
+  actorId: string; isAdmin: boolean; /** From the verified Google sign-in. */
+  email: string;
   /** Returns the tokens that no longer work. */
   notifier: { send(tokens: string[], title: string, body: string): Promise<string[]> };
 }
@@ -40,4 +40,9 @@ export async function activeStudent(x: U): Promise<Student> {
 }
 export function audit(x: U, action: string, targetId: string, reason: string, before: unknown, after: unknown, id = x.ctx.newId()) {
   x.u.add<AuditEntry>('auditLog', { id, action, targetId, reason, by: x.ctx.actorId, at: x.now, before, after });
+}
+/** Adds to the totals of the Indian calendar day that `time` falls on. */
+export function count(x: U, time: number, by: Omit<DayStats, 'id' | 'date'>) {
+  const date = istDate(time);
+  x.u.increment(`stats/${date}`, by, { id: date, date });
 }

@@ -1,57 +1,70 @@
 import { AppError, ERROR_TEXT, type ErrorCode } from '@ekagrata/core';
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
-import { connectAuthEmulator, getAuth, onIdTokenChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut } from 'firebase/auth';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider, onIdTokenChanged, signInWithCredential, signInWithPopup, signOut } from 'firebase/auth';
 import { collection, connectFirestoreEmulator, doc, getFirestore, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { CallError, type Backend } from './backend';
+import { Watchers } from './watchers';
 
 const env = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY, authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
-const SMS_ERRORS: Record<string, string> = {
-  'auth/invalid-phone-number': 'Check the mobile number. It should have 10 digits.',
-  'auth/too-many-requests': 'Too many tries. Wait a few minutes, then try again.',
-  'auth/invalid-verification-code': 'That code is not right. Check the text message.',
-  'auth/code-expired': 'That code has expired. Ask for a new one.',
+const API = process.env.NEXT_PUBLIC_API_URL, EMULATORS = process.env.NEXT_PUBLIC_EMULATORS === '1';
+const SIGN_IN_ERRORS: Record<string, string> = {
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site, then try again.',
+  'auth/operation-not-supported-in-this-environment': 'Open this page in Chrome or Safari to sign in. It does not work inside other apps.',
+  'auth/web-storage-unsupported': 'Open this page in Chrome or Safari to sign in. It does not work inside other apps.',
+  'auth/unauthorized-domain': 'This address is not set up for sign-in yet. Please tell the study room.',
 };
-const plain = (e: unknown) => new Error(SMS_ERRORS[(e as { code?: string }).code ?? ''] ?? 'Could not sign you in. Check your connection and try again.');
 
+/** Listens only while the page is on screen, so phones in pockets do not use up the day's free reads. */
+function whileVisible(start: () => () => void): () => void {
+  let stop: (() => void) | null = null;
+  const sync = () => { if (document.hidden) { stop?.(); stop = null; } else stop ??= start(); };
+  sync(); document.addEventListener('visibilitychange', sync);
+  return () => { document.removeEventListener('visibilitychange', sync); stop?.(); stop = null; };
+}
 export function firebaseBackend(): Backend {
-  if (!env.apiKey) throw new Error('Firebase settings are missing. Copy web/.env.example to web/.env.local and fill it in.');
-  const app = initializeApp(env), siteKey = process.env.NEXT_PUBLIC_APP_CHECK_KEY;
-  // Proves requests come from this website. Turned on with the matching server setting, ENFORCE_APP_CHECK.
-  if (siteKey) initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
-  const functions = getFunctions(app, 'asia-south1'), auth = getAuth(app), db = getFirestore(app, process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID || '(default)'), api = httpsCallable(functions, 'api');
-  if (process.env.NEXT_PUBLIC_EMULATORS === '1') {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); auth.settings.appVerificationDisabledForTesting = true;
-    connectFirestoreEmulator(db, '127.0.0.1', 8080); connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+  if (!env.apiKey || !API) throw new Error('The website settings are missing. Run scripts/deploy.sh, or fill in web/.env.local from web/.env.example.');
+  const app = initializeApp(env), auth = getAuth(app), watchers = new Watchers();
+  const db = getFirestore(app, process.env.NEXT_PUBLIC_FIRESTORE_DATABASE_ID || '(default)');
+  if (EMULATORS) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+  async function call(name: string, input: unknown): Promise<unknown> {
+    const offline = new CallError('Could not reach the study room. Check your connection and try again.', 'UNKNOWN');
+    let body: { result?: unknown; error?: { code: string; message: string } & Record<string, unknown> };
+    try {
+      const token = await auth.currentUser!.getIdToken();
+      const res = await fetch(API!, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ name, input }), signal: AbortSignal.timeout(20_000) });
+      body = await res.json();
+    } catch { throw offline; }
+    if (!body.error) return body.result;
+    const { code, message } = body.error;
+    throw code in ERROR_TEXT && code !== 'NOT_ALLOWED' ? new CallError(new AppError(code as ErrorCode).message, code as ErrorCode, body.error) : new CallError(message ?? offline.message, 'UNKNOWN');
   }
   const self: Backend = {
     now: () => Date.now(),
     canRemind: Boolean(process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY),
-    watchMe: (cb) => onIdTokenChanged(auth, async (u) => cb(u ? { uid: u.uid, phone: u.phoneNumber ?? '', isAdmin: (await u.getIdTokenResult()).claims.admin === true } : null)),
-    async sendCode(phone) {
-      const box = document.createElement('div'); document.body.append(box);
-      const verifier = new RecaptchaVerifier(auth, box, { size: 'invisible' });
+    watchMe: (cb) => onIdTokenChanged(auth, async (u) => cb(u ? { uid: u.uid, email: u.email ?? '', isAdmin: (await u.getIdTokenResult()).claims.admin === true } : null)),
+    async signIn() {
       try {
-        const sent = await signInWithPhoneNumber(auth, phone, verifier);
-        return async (code) => { try { await sent.confirm(code); } catch (e) { throw plain(e); } };
-      } catch (e) { throw plain(e); } finally { verifier.clear(); box.remove(); }
-    },
-    signOut: () => signOut(auth),
-    watchDoc: (path, cb, onError) => onSnapshot(doc(db, path), (d) => cb((d.data() as never) ?? null), onError),
-    watchQuery: (q, cb, onError) => onSnapshot(query(collection(db, q.collection), ...(q.where ?? []).map(([f, op, v]) => where(f, op, v)), ...(q.orderBy ? [orderBy(...q.orderBy)] : []), ...(q.limit ? [limit(q.limit)] : [])), (s) => cb(s.docs.map((d) => d.data() as never)), onError),
-    async call(name, input) {
-      try { return (await api({ name, input })).data as never; }
-      catch (e) {
-        const { details } = e as { details?: { code?: ErrorCode } & Record<string, unknown> };
-        if (details?.code && details.code in ERROR_TEXT) throw new CallError(new AppError(details.code).message, details.code, details);
-        throw new CallError('Could not reach the study room. Check your connection and try again.', 'UNKNOWN');
+        // The emulator has no Google window, so tests name the account they want.
+        if (EMULATORS) { const email = localStorage.getItem('testEmail')!; await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true }))); }
+        else { const google = new GoogleAuthProvider(); google.setCustomParameters({ prompt: 'select_account' }); await signInWithPopup(auth, google); }
+      } catch (e) {
+        const { code = '' } = e as { code?: string };
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return false;
+        console.error(e); throw new Error(SIGN_IN_ERRORS[code] ?? 'Could not sign you in. Check your connection and try again.');
       }
+      // Gives admins their access. If it fails, students are not affected and an admin can sign in again.
+      const access = (await call('enter', {}).catch(() => null)) as { changed: boolean } | null;
+      if (access?.changed) await auth.currentUser?.getIdToken(true);
+      return true;
     },
+    async signOut() { watchers.closeAll(); await signOut(auth); },
+    watchDoc: (path, cb, onError) => watchers.watch(path, cb, onError, (next, fail) => whileVisible(() => onSnapshot(doc(db, path), (d) => next((d.data() as never) ?? null), fail))),
+    watchQuery: (q, cb, onError) => watchers.watch(JSON.stringify(q), cb, onError, (next, fail) => whileVisible(() => onSnapshot(query(collection(db, q.collection), ...(q.where ?? []).map(([f, op, v]) => where(f, op, v)), ...(q.orderBy ? [orderBy(...q.orderBy)] : []), ...(q.limit ? [limit(q.limit)] : [])), (s) => next(s.docs.map((d) => d.data() as never)), fail))),
+    call: (name, input) => call(name, input) as never,
     async enableReminders() {
       const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
       if (!(await isSupported()) || (await Notification.requestPermission()) !== 'granted') return false;

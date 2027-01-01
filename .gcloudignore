@@ -1,6 +1,0 @@
-.git
-.superpowers
-**/node_modules
-**/.next
-**/.env.local
-functions/lib

@@ -2,15 +2,15 @@ import { audit, getStudent, requireAdmin, transact, type Ctx } from '../context'
 import { AppError } from '../errors';
 import { earn, moveBalance, spendEarned } from '../ledger';
 import { settingsErrors } from '../points';
-import { getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
+import { cancel, getSeat, publish, releasesOf, seatOwnedBy, settle, settleIfOver } from '../seats';
 import type { AuditEntry, Category, Session, Settings, Student, StudentStatus } from '../types';
 
-export function saveProfile(ctx: Ctx, i: { name: string; category: Category }): Promise<void> {
+export function saveProfile(ctx: Ctx, i: { name: string; phone: string; category: Category }): Promise<void> {
   return transact(ctx, async (x) => {
     const old = await x.u.get<Student>('students', ctx.actorId);
     if (old) { old.name = i.name.trim(); return; }
     x.u.add<Student>('students', {
-      id: ctx.actorId, name: i.name.trim(), phone: ctx.phone, category: i.category, status: 'pending', seatId: null, planEndsAt: null, dayPassDate: null,
+      id: ctx.actorId, name: i.name.trim(), phone: `+91${i.phone}`, email: ctx.email, category: i.category, status: 'pending', seatId: null, planEndsAt: null, dayPassDate: null,
       earnedPoints: 0, boughtPoints: 0, heldPoints: 0, activeSessionId: null, fcmTokens: [], createdAt: x.now,
     });
   });
@@ -31,7 +31,7 @@ export async function allocateSeat(ctx: Ctx, i: { seatId: string; studentId: str
     const before = seat.ownerId ? await x.u.get<Student>('students', seat.ownerId) : null;
     if (before) before.seatId = null;
     const releases = await releasesOf(x, seat.id);
-    for (const r of releases) { r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt); }
+    for (const r of releases) cancel(x, r);
     audit(x, 'allocateSeat', seat.id, '', { ownerId: seat.ownerId }, { ownerId: i.studentId });
     seat.ownerId = i.studentId;
     publish(x, seat, releases);
@@ -70,7 +70,7 @@ export async function setStudentStatus(ctx: Ctx, i: { studentId: string; status:
     const seat = i.status !== 'active' ? await seatOwnedBy(x, s.id) : null;
     if (seat) {
       const releases = await releasesOf(x, seat.id), visit = seat.sessionId ? await x.u.get<Session>('sessions', seat.sessionId) : null;
-      for (const r of releases) if (r.id !== visit?.releaseId) { r.status = 'cancelled'; r.endedAt = Math.max(x.now, r.startsAt); }
+      for (const r of releases) if (r.id !== visit?.releaseId) cancel(x, r);
       publish(x, seat, releases);
     }
     s.status = i.status; s.category = category;

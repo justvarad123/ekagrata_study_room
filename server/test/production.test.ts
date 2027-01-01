@@ -10,7 +10,7 @@ it('turns on alerts for an admin who is also a student, in both roles', async ()
 it('reads reports without locking the seats being claimed', async () => {
   const modes: unknown[] = [], run = w.store.run.bind(w.store);
   w.store.run = (fn, o) => { modes.push(o?.readOnly); return run(fn, o); };
-  await report(w.admin, { from: 1, to: 2 });
+  await report(w.admin, { from: '2027-01-01', to: '2027-01-02' });
   expect(modes).toEqual([true]);
 });
 it('refuses to write in a read-only transaction', async () => {
